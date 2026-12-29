@@ -1,0 +1,21 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+
+# Python / MuJoCo / RL
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+runs/
+checkpoints/
+*.mcap
+
+# PlatformIO / ESP-IDF / Arduino
+.pio/
+build/
+managed_components/
+sdkconfig.old

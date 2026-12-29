@@ -1,0 +1,26 @@
+{
+  "status": "ok",
+  "execution_mode": "autodesk_fusion_mcp",
+  "part_number": "DIY-ROBODOG-12DOF",
+  "revision": "B",
+  "plm_target": "neutral_step_release",
+  "step_path": "D:\\fusion\\robot_dog_cad\\DIY-ROBODOG-12DOF_RevB.step",
+  "step_size_bytes": 386069,
+  "sha256": "6ca3dcca5af589bb1f02e35ca8501e249bb5f20d65a3682c1c71fee09a6446cf",
+  "transfer_mode": "local_in_place",
+  "parameters": {},
+  "artifacts": [
+    {
+      "name": "DIY-ROBODOG-12DOF_RevB.step",
+      "path": "D:\\fusion\\robot_dog_cad\\DIY-ROBODOG-12DOF_RevB.step",
+      "size_bytes": 386069,
+      "sha256": "6ca3dcca5af589bb1f02e35ca8501e249bb5f20d65a3682c1c71fee09a6446cf"
+    },
+    {
+      "name": "DIY-ROBODOG-12DOF_RevB.stl",
+      "path": "D:\\fusion\\robot_dog_cad\\DIY-ROBODOG-12DOF_RevB.stl",
+      "size_bytes": 358484,
+      "sha256": "3a8c52256607ab13f264edaf18003471b48c16775193eb7e88560d16446510c3"
+    }
+  ]
+}

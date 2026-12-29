@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Sơ đồ Đấu dây — DIY Robot Dog 12-DOF + Tay gắp 6-DOF</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; margin-bottom: 6px; color: #38bdf8; }
+  p.sub { text-align: center; font-size: 13px; color: #94a3b8; margin-top: 0; margin-bottom: 16px; }
+  .wrap { max-width: 1260px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); overflow-x: auto; }
+  svg { display: block; margin: 0 auto; }
+  .box { fill: #0f172a; stroke-width: 2; rx: 8; }
+  .title { font-size: 13px; font-weight: 700; fill: #f8fafc; }
+  .pin { font-size: 11px; font-family: Consolas, monospace; fill: #cbd5e1; }
+  .note { font-size: 10.5px; fill: #94a3b8; }
+  .wire { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .w-12v { stroke: #ef4444; }
+  .w-6v  { stroke: #f97316; }
+  .w-5v  { stroke: #eab308; }
+  .w-3v3 { stroke: #06b6d4; }
+  .w-gnd { stroke: #64748b; stroke-dasharray: 5 3; }
+  .w-i2c { stroke: #22c55e; }
+  .w-uart{ stroke: #a855f7; }
+</style>
+</head>
+<body>
+<h1>Sơ đồ Mạch điện &amp; Đấu dây — DIY Robot Dog 12-DOF + Tay gắp 6-DOF</h1>
+<p class="sub">Nguồn 3S Li-ion · Buck 300W 20A (6.0V) · LM2596 (5.0V) · ESP32-S3 N16R8 · 2× PCA9685 · 2× VL53L1X · LD2410B</p>
+<div class="wrap">
+<svg width="1200" height="720" viewBox="0 0 1200 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- POWER COLUMN (LEFT) -->
+  <!-- Pin 3S + BMS -->
+  <rect x="20" y="30" width="210" height="95" class="box" stroke="#ef4444"/>
+  <text x="35" y="54" class="title">Pin 3S Li-ion (12.6V)</text>
+  <text x="35" y="74" class="pin">+ BMS 3S (&gt;= 25A)</text>
+  <text x="35" y="92" class="pin">+ Công tắc 30A + Cầu chì 20A</text>
+  <text x="35" y="112" class="note">3 cell 4.2V nối tiếp</text>
+
+  <!-- Buck 300W 20A -->
+  <rect x="20" y="175" width="210" height="105" class="box" stroke="#f97316"/>
+  <text x="35" y="199" class="title">Buck 300W 20A (Servo)</text>
+  <text x="35" y="219" class="pin">IN+: 11.1V–12.6V (từ Pin)</text>
+  <text x="35" y="237" class="pin">OUT+: Chỉnh 6.0V (max 6.5V)</text>
+  <text x="35" y="255" class="pin">GND: Nối chung mass</text>
+  <text x="35" y="271" class="note">Dây nguồn 16–18 AWG</text>
+
+  <!-- LM2596 3A -->
+  <rect x="20" y="335" width="210" height="95" class="box" stroke="#eab308"/>
+  <text x="35" y="359" class="title">LM2596 3A (Logic 5V)</text>
+  <text x="35" y="379" class="pin">IN+: 11.1V–12.6V (từ Pin)</text>
+  <text x="35" y="397" class="pin">OUT+: Chỉnh đúng 5.0V</text>
+  <text x="35" y="415" class="pin">GND: Nối chung mass</text>
+
+  <!-- Star Ground Bus -->
+  <rect x="20" y="500" width="210" height="65" class="box" stroke="#64748b"/>
+  <text x="35" y="525" class="title">Điểm Mass chung (GND)</text>
+  <text x="35" y="546" class="note">Nối chung GND toàn bộ mạch</text>
+
+  <!-- CONTROLLER (CENTER) -->
+  <rect x="350" y="220" width="270" height="295" class="box" stroke="#38bdf8"/>
+  <text x="370" y="248" class="title" fill="#38bdf8">ESP32-S3 N16R8</text>
+  <text x="370" y="274" class="pin">5V / VIN  ◄── 5.0V (LM2596)</text>
+  <text x="370" y="296" class="pin">3V3 OUT   ──► VCC PCA9685 &amp; VL53L1X</text>
+  <text x="370" y="318" class="pin">GND       ◄── Mass chung</text>
+  <line x1="365" y1="330" x2="605" y2="330" stroke="#334155" stroke-width="1"/>
+  <text x="370" y="352" class="pin" fill="#4ade80">GPIO 8  (I2C SDA) ──► Bus I2C</text>
+  <text x="370" y="374" class="pin" fill="#4ade80">GPIO 9  (I2C SCL) ──► Bus I2C</text>
+  <text x="370" y="396" class="pin" fill="#4ade80">GPIO 10 (XSHUT_L) ──► VL53L1X Trái</text>
+  <text x="370" y="418" class="pin" fill="#4ade80">GPIO 11 (XSHUT_R) ──► VL53L1X Phải</text>
+  <line x1="365" y1="430" x2="605" y2="430" stroke="#334155" stroke-width="1"/>
+  <text x="370" y="452" class="pin" fill="#c084fc">GPIO 17 (UART TX) ──► LD2410B RX</text>
+  <text x="370" y="474" class="pin" fill="#c084fc">GPIO 18 (UART RX) ◄── LD2410B TX</text>
+  <text x="370" y="496" class="pin">GPIO 1  (ADC)     ◄── Đo áp Pin 3S</text>
+
+  <!-- RIGHT COLUMN: PCA9685 #1, #2, SENSORS -->
+  <!-- PCA9685 #1 -->
+  <rect x="740" y="30" width="430" height="170" class="box" stroke="#f97316"/>
+  <text x="760" y="55" class="title">PCA9685 #1 — Địa chỉ 0x40 (Mặc định)</text>
+  <text x="760" y="76" class="pin">V+  ◄── 6.0V (Buck 20A) + Tụ 2200µF/16V</text>
+  <text x="760" y="96" class="pin">VCC ◄── 3.3V (từ ESP32-S3)  |  SDA/SCL ◄── GPIO 8/9</text>
+  <text x="760" y="122" class="pin" fill="#fdba74">CH0–CH2 : Chân FL (Roll MG996R, Pitch MG996R, Knee 25kg)</text>
+  <text x="760" y="142" class="pin" fill="#fdba74">CH3–CH5 : Chân FR (Roll MG996R, Pitch MG996R, Knee 25kg)</text>
+  <text x="760" y="162" class="pin" fill="#fdba74">CH6–CH8 : Chân RL (Roll MG996R, Pitch MG996R, Knee 25kg)</text>
+  <text x="760" y="182" class="pin" fill="#fdba74">CH9–CH11: Chân RR (Roll MG996R, Pitch MG996R, Knee 25kg)</text>
+
+  <!-- PCA9685 #2 -->
+  <rect x="740" y="225" width="430" height="145" class="box" stroke="#f97316"/>
+  <text x="760" y="250" class="title">PCA9685 #2 — Địa chỉ 0x41 (Hàn cầu A0)</text>
+  <text x="760" y="271" class="pin">V+  ◄── 6.0V (Buck 20A) + Tụ 2200µF/16V</text>
+  <text x="760" y="291" class="pin">VCC ◄── 3.3V (từ ESP32-S3)  |  SDA/SCL ◄── GPIO 8/9</text>
+  <text x="760" y="317" class="pin" fill="#fdba74">CH0–CH2 : Tay 6DOF Base / Shoulder / Elbow (3× MG996R)</text>
+  <text x="760" y="337" class="pin" fill="#fdba74">CH3–CH5 : Tay 6DOF Wrist Pitch / Roll / Gripper (3× MG90S)</text>
+  <text x="760" y="357" class="note">CH6–CH15 dự phòng (Pan/Tilt Camera, đèn...)</text>
+
+  <!-- VL53L1X x2 -->
+  <rect x="740" y="395" width="430" height="105" class="box" stroke="#22c55e"/>
+  <text x="760" y="420" class="title">2× Cảm biến Laser VL53L1X (Né vật cản trước)</text>
+  <text x="760" y="442" class="pin">VIN ◄── 3.3V  |  SDA/SCL ◄── GPIO 8/9</text>
+  <text x="760" y="462" class="pin">Trái: XSHUT ◄── GPIO 10 (Đổi I2C sang 0x30)</text>
+  <text x="760" y="482" class="pin">Phải: XSHUT ◄── GPIO 11 (Giữ I2C 0x29)</text>
+
+  <!-- LD2410B -->
+  <rect x="740" y="525" width="430" height="95" class="box" stroke="#a855f7"/>
+  <text x="760" y="550" class="title">Radar LD2410B (Phát hiện người để xoay mặt)</text>
+  <text x="760" y="572" class="pin">VCC ◄── 5.0V (LM2596)  |  GND ◄── Mass chung</text>
+  <text x="760" y="592" class="pin">RX ◄── GPIO 17 (TX)  |  TX ──► GPIO 18 (RX)</text>
+
+  <!-- WIRES -->
+  <!-- 12V Battery to Bucks -->
+  <path d="M 125 125 L 125 175" class="wire w-12v"/>
+  <path d="M 20 80 L 8 80 L 8 380 L 20 380" class="wire w-12v"/>
+
+  <!-- 6.0V Buck to PCA9685 #1 & #2 -->
+  <path d="M 230 232 L 290 232 L 290 72 L 740 72" class="wire w-6v"/>
+  <path d="M 290 232 L 690 232 L 690 267 L 740 267" class="wire w-6v"/>
+
+  <!-- 5.0V LM2596 to ESP32 & LD2410B -->
+  <path d="M 230 392 L 310 392 L 310 270 L 350 270" class="wire w-5v"/>
+  <path d="M 310 392 L 310 568 L 740 568" class="wire w-5v"/>
+
+  <!-- 3.3V ESP32 to PCA #1, #2, VL53L1X -->
+  <path d="M 620 292 L 655 292 L 655 92 L 740 92" class="wire w-3v3"/>
+  <path d="M 655 287 L 740 287" class="wire w-3v3"/>
+  <path d="M 655 292 L 655 438 L 740 438" class="wire w-3v3"/>
+
+  <!-- I2C Bus (Green) -->
+  <path d="M 620 355 L 675 355 L 675 102 L 740 102" class="wire w-i2c"/>
+  <path d="M 675 297 L 740 297" class="wire w-i2c"/>
+  <path d="M 675 355 L 675 450 L 740 450" class="wire w-i2c"/>
+  <path d="M 620 405 L 665 405 L 665 470 L 740 470" class="wire w-i2c"/>
+
+  <!-- UART LD2410B (Purple) -->
+  <path d="M 620 460 L 645 460 L 645 588 L 740 588" class="wire w-uart"/>
+
+  <!-- GND (Dashed) -->
+  <path d="M 230 532 L 330 532 L 330 314 L 350 314" class="wire w-gnd"/>
+  <path d="M 125 430 L 125 500" class="wire w-gnd"/>
+
+  <!-- LEGEND -->
+  <rect x="20" y="645" width="1150" height="55" class="box" stroke="#334155"/>
+  <line x1="40"  y1="673" x2="75"  y2="673" class="wire w-12v"/><text x="83"  y="677" class="pin">12.6V (3S)</text>
+  <line x1="185" y1="673" x2="220" y2="673" class="wire w-6v"/> <text x="228" y="677" class="pin">6.0V Servo</text>
+  <line x1="340" y1="673" x2="375" y2="673" class="wire w-5v"/> <text x="383" y="677" class="pin">5.0V Logic/Radar</text>
+  <line x1="530" y1="673" x2="565" y2="673" class="wire w-3v3"/><text x="573" y="677" class="pin">3.3V Logic</text>
+  <line x1="680" y1="673" x2="715" y2="673" class="wire w-i2c"/><text x="723" y="677" class="pin">I2C (GPIO 8/9 + XSHUT)</text>
+  <line x1="910" y1="673" x2="945" y2="673" class="wire w-uart"/><text x="953" y="677" class="pin">UART (GPIO 17/18)</text>
+  <line x1="1080" y1="673" x2="1115" y2="673" class="wire w-gnd"/><text x="1123" y="677" class="pin">GND</text>
+</svg>
+</div>
+</body>
+</html>
