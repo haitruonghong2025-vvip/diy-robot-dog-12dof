@@ -8,10 +8,11 @@ import numpy as np
 import mujoco
 import gymnasium as gym
 from gymnasium import spaces
+from test_sim import trot_ctrl
 
 
 class RobotDogWalkEnv(gym.Env):
-    """Gymnasium environment for the 12-DOF DIY PVC Robot Dog in MuJoCo."""
+    """Môi trường Residual RL: AI học bù góc giữ thăng bằng & đi mượt trên nền dáng đi IK Trot."""
 
     metadata = {"render_modes": ["rgb_array"], "render_fps": 50}
 
@@ -25,16 +26,20 @@ class RobotDogWalkEnv(gym.Env):
         self._renderer = None
 
         self.home_ctrl = self.model.keyframe("home").ctrl.copy()
-        self.action_scale = np.array([0.25, 0.45, 0.50] * 4, dtype=np.float32)
+        # Giới hạn góc an toàn lấy từ jnt_range của 12 khớp (bỏ qua khớp 0 là root freejoint)
+        self.ctrl_low = self.model.jnt_range[1:, 0].copy()
+        self.ctrl_high = self.model.jnt_range[1:, 1].copy()
+        # Biên độ bù góc (rad) của AI cộng thêm vào dáng đi Trot nền (±7° háng, ±11° đùi, ±14° gối)
+        self.action_scale = np.array([0.12, 0.20, 0.25] * 4, dtype=np.float32)
 
-        # 12 actuators in [-1, 1]
+        # Không gian hành động: 12 giá trị hiệu chỉnh trong [-1, 1]
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(12,), dtype=np.float32)
-        # obs: z(1) + quat(4) + linvel(3) + angvel(3) + qpos_rel(12) + qvel(12) + prev_act(12) = 47
-        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(47,), dtype=np.float32)
+        # Quan sát (49 số): z(1) + quat(4) + linvel(3) + angvel(3) + khớp(12) + tốc độ khớp(12) + act_trước(12) + pha(2)
+        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(49,), dtype=np.float32)
 
-        self.dt_control = 0.02  # 50 Hz policy
+        self.dt_control = 0.02  # Chu kỳ điều khiển 50 Hz (20 ms)
         self.n_substeps = int(round(self.dt_control / self.model.opt.timestep))
-        self.max_steps = 500  # 10 seconds per episode
+        self.max_steps = 500    # Tối đa 10 giây mỗi lượt
         self.step_count = 0
         self.prev_action = np.zeros(12, dtype=np.float32)
 
@@ -45,12 +50,14 @@ class RobotDogWalkEnv(gym.Env):
         angvel = self.data.qvel[3:6].astype(np.float32)
         qpos_rel = (self.data.qpos[7:19] - self.home_ctrl).astype(np.float32)
         qvel = (self.data.qvel[6:18] * 0.1).astype(np.float32)
-        return np.concatenate([z, quat, linvel, angvel, qpos_rel, qvel, self.prev_action])
+        # Đồng hồ nhịp bước (sin, cos) giúp AI biết chân đang ở pha nào của chu kỳ Trot
+        phase = 2.0 * np.pi * 2.2 * max(0.0, self.data.time - 0.4)
+        clock = np.array([np.sin(phase), np.cos(phase)], dtype=np.float32)
+        return np.concatenate([z, quat, linvel, angvel, qpos_rel, qvel, self.prev_action, clock])
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         mujoco.mj_resetDataKeyframe(self.model, self.data, 0)
-        # Small domain randomization on initial joint angles
         if self.np_random is not None:
             self.data.qpos[7:19] += self.np_random.uniform(-0.03, 0.03, size=12)
         mujoco.mj_forward(self.model, self.data)
@@ -60,15 +67,13 @@ class RobotDogWalkEnv(gym.Env):
 
     def step(self, action: np.ndarray):
         action = np.clip(action, -1.0, 1.0).astype(np.float32)
-        target_ctrl = self.home_ctrl + action * self.action_scale
-        self.data.ctrl[:] = np.clip(
-            target_ctrl,
-            self.model.actuator_ctrlrange[:, 0],
-            self.model.actuator_ctrlrange[:, 1],
-        )
 
         x_before = float(self.data.qpos[0])
         for _ in range(self.n_substeps):
+            # Kết hợp dáng đi IK Trot nền + phần bù góc của AI (Residual RL)
+            base_ctrl = trot_ctrl(self.data.time)
+            target_ctrl = base_ctrl + action * self.action_scale
+            self.data.ctrl[:] = np.clip(target_ctrl, self.ctrl_low, self.ctrl_high)
             mujoco.mj_step(self.model, self.data)
         x_after = float(self.data.qpos[0])
 
@@ -76,18 +81,17 @@ class RobotDogWalkEnv(gym.Env):
         vx = (x_after - x_before) / self.dt_control
         z = float(self.data.qpos[2])
 
-        # Uprightness from body z-axis (mat[8] in 3x3 rotation matrix)
         rot_mat = np.zeros(9)
         mujoco.mju_quat2Mat(rot_mat, self.data.qpos[3:7])
         upright = float(rot_mat[8])
 
-        # Reward shaping
-        forward_rew = 2.0 * vx
+        # Thưởng tiến tới thẳng hàng, giữ thân cân bằng và hạn chế giật cục
+        forward_rew = 5.0 * float(np.clip(vx, -0.5, 0.8))
         upright_rew = 0.5 * upright
-        alive_rew = 0.2
-        ctrl_cost = 0.01 * float(np.sum(np.square(action - self.prev_action)))
-        lateral_cost = 0.2 * abs(float(self.data.qvel[1]))
-        reward = forward_rew + upright_rew + alive_rew - ctrl_cost - lateral_cost
+        height_cost = 1.5 * abs(z - 0.155)
+        ctrl_cost = 0.02 * float(np.sum(np.square(action))) + 0.01 * float(np.sum(np.square(action - self.prev_action)))
+        lateral_cost = 0.5 * abs(float(self.data.qvel[1])) + 0.3 * abs(float(self.data.qvel[5]))
+        reward = forward_rew + upright_rew - height_cost - ctrl_cost - lateral_cost
 
         terminated = bool(z < 0.08 or upright < 0.45)
         truncated = bool(self.step_count >= self.max_steps)

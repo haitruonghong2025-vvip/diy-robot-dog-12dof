@@ -15,14 +15,12 @@ L2 = 0.100  # Tibia 10 cm
 
 
 def leg_ik(x: float, z: float) -> tuple[float, float]:
-    """2-DOF sagittal IK for (x forward, z down < 0) in leg frame."""
+    """Giải Động học ngược 2 bậc tự do: đầu vào (x tiến, z xuống < 0) -> góc (hip_pitch, knee)."""
     d2 = np.clip(x * x + z * z, 0.04**2, (L1 + L2 - 0.005) ** 2)
-    d = np.sqrt(d2)
-    # Knee pitch (< 0, bends forward-inward in our +Y axis convention)
+    # Góc gập gối (< 0 để đầu gối gập về phía trước)
     cos_k = np.clip((d2 - L1 * L1 - L2 * L2) / (2.0 * L1 * L2), -0.999, 0.999)
     knee = -np.arccos(cos_k)
-    # Hip pitch: R_y(theta) * [0, 0, -1] = [-sin(theta), 0, -cos(theta)]
-    # Target angle from -Z toward -X is atan2(-x, -z)
+    # Góc hông = alpha (độ nghiêng đường d) + beta (bù góc gập gối)
     alpha = np.arctan2(-x, -z)
     beta = np.arctan2(L2 * np.sin(-knee), L1 + L2 * np.cos(-knee))
     hip_pitch = alpha + beta
@@ -30,9 +28,10 @@ def leg_ik(x: float, z: float) -> tuple[float, float]:
 
 
 def trot_ctrl(t: float, speed_x: float = 0.032, step_h: float = 0.025, freq: float = 2.2) -> np.ndarray:
-    """Compute 12-DOF ctrl for forward (+X) diagonal trot using IK."""
+    """Tính góc 12 servo cho dáng đi Trot tiến thẳng (+X) tại thời điểm t."""
     ctrl = np.zeros(12, dtype=np.float64)
     if t < 0.4:
+        # 0.4s đầu: đứng yên ổn định tại độ cao -145mm
         hp, kn = leg_ik(0.0, -0.145)
         for leg in range(4):
             ctrl[leg * 3 + 1] = hp
@@ -40,17 +39,17 @@ def trot_ctrl(t: float, speed_x: float = 0.032, step_h: float = 0.025, freq: flo
         return ctrl
 
     phase_base = (t - 0.4) * freq
-    # Diagonal pairs: FL(0) & RR(3) = 0.0 offset; FR(1) & RL(2) = 0.5 offset
+    # Cặp chân chéo: FL(0) & RR(3) cùng pha 0.0; FR(1) & RL(2) lệch nửa chu kỳ 0.5
     offsets = [0.0, 0.5, 0.5, 0.0]
     for leg, off in enumerate(offsets):
         p = (phase_base + off) % 1.0
         if p < 0.5:
-            # Swing phase (0 -> 0.5): move foot forward -speed_x -> +speed_x and lift
+            # Pha nhấc chân (Swing): đưa bàn chân từ sau ra trước và nhấc cao hình sin
             u = p / 0.5
             fx = speed_x * (2.0 * u - 1.0)
             fz = -0.145 + step_h * np.sin(np.pi * u)
         else:
-            # Stance phase (0.5 -> 1.0): push ground backward +speed_x -> -speed_x
+            # Pha chống đất (Stance): đẩy mặt đất từ trước ra sau để thân tiến tới
             u = (p - 0.5) / 0.5
             fx = speed_x * (1.0 - 2.0 * u)
             fz = -0.145
