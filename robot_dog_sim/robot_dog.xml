@@ -1,0 +1,172 @@
+<mujoco model="diy_robot_dog_12dof">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" iterations="50" solver="Newton"/>
+
+  <default>
+    <joint damping="0.3" armature="0.005" frictionloss="0.05"/>
+    <geom condim="3" friction="0.9 0.005 0.0001" solref="0.015 1" solimp="0.9 0.95 0.001"/>
+    <default class="mg996r">
+      <position kp="22" kv="1.2" forcerange="-1.0 1.0"/>
+    </default>
+    <default class="servo25kg">
+      <position kp="40" kv="2.0" forcerange="-2.4 2.4"/>
+    </default>
+    <default class="pvc_body">
+      <geom rgba="0.22 0.25 0.30 1"/>
+    </default>
+    <default class="pvc_leg">
+      <geom rgba="0.85 0.87 0.90 1"/>
+    </default>
+    <default class="servo_case">
+      <geom rgba="0.10 0.10 0.12 1"/>
+    </default>
+    <default class="foot_rubber">
+      <geom type="sphere" size="0.012" rgba="0.95 0.45 0.10 1" friction="1.1 0.005 0.0001"/>
+    </default>
+  </default>
+
+  <asset>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.15 0.2" markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.15"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 2.5" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" material="groundplane"/>
+
+    <!-- Robot Dog Trunk: 300 x 115 x 75 mm -->
+    <body name="trunk" pos="0 0 0.185">
+      <freejoint name="root"/>
+      <inertial pos="0 0 0" mass="1.35" diaginertia="0.004 0.012 0.013"/>
+      <geom name="chassis_box" type="box" size="0.150 0.0575 0.0375" class="pvc_body"/>
+      <!-- 6DOF arm base placeholder mass on top -->
+      <geom name="arm_base" type="box" pos="0.02 0 0.045" size="0.045 0.045 0.008" rgba="0.3 0.6 0.9 0.9"/>
+      <!-- Front sensors indicator -->
+      <geom name="sensor_cam" type="box" pos="0.152 0 0.005" size="0.005 0.015 0.015" rgba="0.1 0.8 0.3 1"/>
+      <site name="imu_site" pos="0 0 0" size="0.01"/>
+
+      <!-- ================= FRONT LEFT (FL) ================= -->
+      <body name="FL_hip" pos="0.105 0.068 0">
+        <inertial pos="0 0.01 0" mass="0.07" diaginertia="0.00005 0.00005 0.00005"/>
+        <joint name="FL_hip_roll" type="hinge" axis="1 0 0" range="-0.55 0.55"/>
+        <geom name="FL_hip_servo" type="box" pos="0 0.01 0" size="0.020 0.020 0.015" class="servo_case"/>
+
+        <body name="FL_thigh" pos="0 0.028 0">
+          <inertial pos="0 0 -0.040" mass="0.11" diaginertia="0.00008 0.00008 0.00002"/>
+          <joint name="FL_hip_pitch" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+          <geom name="FL_femur" type="capsule" fromto="0 0 0 0 0 -0.080" size="0.011" class="pvc_leg"/>
+          <geom name="FL_knee_servo" type="box" pos="0 0 -0.080" size="0.020 0.012 0.020" class="servo_case"/>
+
+          <body name="FL_calf" pos="0 0 -0.080">
+            <inertial pos="0 0 -0.050" mass="0.06" diaginertia="0.00005 0.00005 0.00001"/>
+            <joint name="FL_knee_pitch" type="hinge" axis="0 1 0" range="-2.4 -0.2"/>
+            <geom name="FL_tibia" type="capsule" fromto="0 0 0 0 0 -0.100" size="0.009" class="pvc_leg"/>
+            <geom name="FL_foot" pos="0 0 -0.100" class="foot_rubber"/>
+            <site name="FL_foot_site" pos="0 0 -0.100" size="0.013"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- ================= FRONT RIGHT (FR) ================= -->
+      <body name="FR_hip" pos="0.105 -0.068 0">
+        <inertial pos="0 -0.01 0" mass="0.07" diaginertia="0.00005 0.00005 0.00005"/>
+        <joint name="FR_hip_roll" type="hinge" axis="1 0 0" range="-0.55 0.55"/>
+        <geom name="FR_hip_servo" type="box" pos="0 -0.01 0" size="0.020 0.020 0.015" class="servo_case"/>
+
+        <body name="FR_thigh" pos="0 -0.028 0">
+          <inertial pos="0 0 -0.040" mass="0.11" diaginertia="0.00008 0.00008 0.00002"/>
+          <joint name="FR_hip_pitch" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+          <geom name="FR_femur" type="capsule" fromto="0 0 0 0 0 -0.080" size="0.011" class="pvc_leg"/>
+          <geom name="FR_knee_servo" type="box" pos="0 0 -0.080" size="0.020 0.012 0.020" class="servo_case"/>
+
+          <body name="FR_calf" pos="0 0 -0.080">
+            <inertial pos="0 0 -0.050" mass="0.06" diaginertia="0.00005 0.00005 0.00001"/>
+            <joint name="FR_knee_pitch" type="hinge" axis="0 1 0" range="-2.4 -0.2"/>
+            <geom name="FR_tibia" type="capsule" fromto="0 0 0 0 0 -0.100" size="0.009" class="pvc_leg"/>
+            <geom name="FR_foot" pos="0 0 -0.100" class="foot_rubber"/>
+            <site name="FR_foot_site" pos="0 0 -0.100" size="0.013"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- ================= REAR LEFT (RL) ================= -->
+      <body name="RL_hip" pos="-0.105 0.068 0">
+        <inertial pos="0 0.01 0" mass="0.07" diaginertia="0.00005 0.00005 0.00005"/>
+        <joint name="RL_hip_roll" type="hinge" axis="1 0 0" range="-0.55 0.55"/>
+        <geom name="RL_hip_servo" type="box" pos="0 0.01 0" size="0.020 0.020 0.015" class="servo_case"/>
+
+        <body name="RL_thigh" pos="0 0.028 0">
+          <inertial pos="0 0 -0.040" mass="0.11" diaginertia="0.00008 0.00008 0.00002"/>
+          <joint name="RL_hip_pitch" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+          <geom name="RL_femur" type="capsule" fromto="0 0 0 0 0 -0.080" size="0.011" class="pvc_leg"/>
+          <geom name="RL_knee_servo" type="box" pos="0 0 -0.080" size="0.020 0.012 0.020" class="servo_case"/>
+
+          <body name="RL_calf" pos="0 0 -0.080">
+            <inertial pos="0 0 -0.050" mass="0.06" diaginertia="0.00005 0.00005 0.00001"/>
+            <joint name="RL_knee_pitch" type="hinge" axis="0 1 0" range="-2.4 -0.2"/>
+            <geom name="RL_tibia" type="capsule" fromto="0 0 0 0 0 -0.100" size="0.009" class="pvc_leg"/>
+            <geom name="RL_foot" pos="0 0 -0.100" class="foot_rubber"/>
+            <site name="RL_foot_site" pos="0 0 -0.100" size="0.013"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- ================= REAR RIGHT (RR) ================= -->
+      <body name="RR_hip" pos="-0.105 -0.068 0">
+        <inertial pos="0 -0.01 0" mass="0.07" diaginertia="0.00005 0.00005 0.00005"/>
+        <joint name="RR_hip_roll" type="hinge" axis="1 0 0" range="-0.55 0.55"/>
+        <geom name="RR_hip_servo" type="box" pos="0 -0.01 0" size="0.020 0.020 0.015" class="servo_case"/>
+
+        <body name="RR_thigh" pos="0 -0.028 0">
+          <inertial pos="0 0 -0.040" mass="0.11" diaginertia="0.00008 0.00008 0.00002"/>
+          <joint name="RR_hip_pitch" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+          <geom name="RR_femur" type="capsule" fromto="0 0 0 0 0 -0.080" size="0.011" class="pvc_leg"/>
+          <geom name="RR_knee_servo" type="box" pos="0 0 -0.080" size="0.020 0.012 0.020" class="servo_case"/>
+
+          <body name="RR_calf" pos="0 0 -0.080">
+            <inertial pos="0 0 -0.050" mass="0.06" diaginertia="0.00005 0.00005 0.00001"/>
+            <joint name="RR_knee_pitch" type="hinge" axis="0 1 0" range="-2.4 -0.2"/>
+            <geom name="RR_tibia" type="capsule" fromto="0 0 0 0 0 -0.100" size="0.009" class="pvc_leg"/>
+            <geom name="RR_foot" pos="0 0 -0.100" class="foot_rubber"/>
+            <site name="RR_foot_site" pos="0 0 -0.100" size="0.013"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="FL_hip_roll_act"  joint="FL_hip_roll"  class="mg996r"/>
+    <position name="FL_hip_pitch_act" joint="FL_hip_pitch" class="mg996r"/>
+    <position name="FL_knee_act"      joint="FL_knee_pitch" class="servo25kg"/>
+
+    <position name="FR_hip_roll_act"  joint="FR_hip_roll"  class="mg996r"/>
+    <position name="FR_hip_pitch_act" joint="FR_hip_pitch" class="mg996r"/>
+    <position name="FR_knee_act"      joint="FR_knee_pitch" class="servo25kg"/>
+
+    <position name="RL_hip_roll_act"  joint="RL_hip_roll"  class="mg996r"/>
+    <position name="RL_hip_pitch_act" joint="RL_hip_pitch" class="mg996r"/>
+    <position name="RL_knee_act"      joint="RL_knee_pitch" class="servo25kg"/>
+
+    <position name="RR_hip_roll_act"  joint="RR_hip_roll"  class="mg996r"/>
+    <position name="RR_hip_pitch_act" joint="RR_hip_pitch" class="mg996r"/>
+    <position name="RR_knee_act"      joint="RR_knee_pitch" class="servo25kg"/>
+  </actuator>
+
+  <sensor>
+    <framequat name="imu_quat" objtype="site" objname="imu_site"/>
+    <gyro name="imu_gyro" site="imu_site"/>
+    <accelerometer name="imu_acc" site="imu_site"/>
+    <touch name="FL_touch" site="FL_foot_site"/>
+    <touch name="FR_touch" site="FR_foot_site"/>
+    <touch name="RL_touch" site="RL_foot_site"/>
+    <touch name="RR_touch" site="RR_foot_site"/>
+  </sensor>
+
+  <keyframe>
+    <!-- Standing pose: femur ~ +0.55 rad, knee ~ -1.10 rad -->
+    <key name="home"
+         qpos="0 0 0.165  1 0 0 0  0 0.55 -1.10  0 0.55 -1.10  0 0.55 -1.10  0 0.55 -1.10"
+         ctrl="0 0.55 -1.10  0 0.55 -1.10  0 0.55 -1.10  0 0.55 -1.10"/>
+  </keyframe>
+</mujoco>
