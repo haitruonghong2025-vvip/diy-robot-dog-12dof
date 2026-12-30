@@ -55,3 +55,16 @@
   * **Hướng về phía người:** LD2410B chỉ đo khoảng cách 1D (không biết trái/phải). Khi tích hợp Camera, dùng tâm người trên khung hình để điều khiển `cmdYaw` quay thân robot đối diện người.
   * **Gắp đồ chính xác:** Dùng Camera căn giữa vật + dùng 2× VL53L1X căn khoảng cách tới tầm với tay + viết hàm **IK cho cánh tay 6-DOF** thay cho bộ góc cố định hiện tại.
 - [ ] **Hiệu chuẩn thực tế:** Chỉnh `legOffsetDeg[12]` trong `config.h` sau khi lắp horn servo lên khung PVC thật; nếu muốn chạy AI (`rl_policy.h`) trên robot thật cần gắn thêm **IMU (MPU6050)** lên bus I2C `GPIO 8/9`.
+
+---
+
+## 5. Tổng kết theo Bộ Plugin Antigravity (Mục 1–6)
+
+| Mục | Plugin | Trạng thái | Ghi chú |
+| :--- | :--- | :--- | :--- |
+| **1** | **Robotics Overview** | *Không cần cài* | Tài liệu điều hướng chung. |
+| **2** | **CAD and Simulation** | **Đã xong 100%** | Khung PVC trong Fusion 360 (`robot_dog_cad/`) + Sơ đồ mạch (`robot_dog_electronics/`). |
+| **3** | **Robotics Hardware Design** | *Bỏ qua* | Chuyên in 3D; dự án dùng PVC cắt tay không in 3D. |
+| **4** | **Robotics Simulation (MuJoCo)** | **Đã xong 100%** | `robot_dog_sim/` (MJCF độ, IK Trot, Residual RL, `export_ppo_to_cpp.py`, tài liệu học). |
+| **5** | **Robotics Planning & Control** | **Xong bản nền** | `robot_dog_firmware/` (IK, Trot, Web, VL53L1X, LD2410B, tay 6-DOF). **Chờ:** Camera + IK tay gắp. |
+| **6** | **Human-Robot Interaction (HRI)** | **Chưa làm** | Cử chỉ biểu cảm xã hội (vẫy tay chào, gật đầu, tương tác người). |
