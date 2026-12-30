@@ -40,11 +40,8 @@
 
 ## 3. Việc cần làm tiếp theo
 
-- [ ] **Giai đoạn 4 — Firmware ESP32-S3 N16R8 (PlatformIO / Arduino):**
-  * Khởi tạo 2× PCA9685 (`0x40`, `0x41`), hiệu chuẩn góc `0°` & offset từng servo.
-  * Chuyển hàm `leg_ik(x, z)` và `trot_ctrl(t)` từ `test_sim.py` sang C++ chạy ở `50 Hz`.
-  * Tạo giao diện Web Wi-Fi (AP/STA) để điều khiển đi tới/lui, rẽ trái/phải, đứng/ngồi và điều khiển tay gắp 6-DOF.
-- [ ] **Giai đoạn 5 — Tích hợp Cảm biến & Gắp đồ:**
-  * Đọc 2× VL53L1X để tự động né vật cản.
-  * Đọc LD2410B để phát hiện & xoay hướng về phía người tương tác.
-  * Kết hợp Camera + tay gắp 6-DOF để gắp đồ.
+- [x] **Giai đoạn 4 — Firmware ESP32-S3 N16R8 (PlatformIO / Arduino):**
+  * Đã tạo tại `robot_dog_firmware/`: `platformio.ini`, `include/config.h`, `src/kinematics.h`, `src/main.cpp`, và `include/rl_policy.h` (xuất từ `robot_dog_sim/export_ppo_to_cpp.py`).
+- [x] **Giai đoạn 5 — Tích hợp Cảm biến & Gắp đồ 6-DOF:**
+  * `robot_dog_firmware/include/sensors.h`: Đọc 2× VL53L1X (`0x30` & `0x29` qua `XSHUT`) để né vật cản + Radar LD2410B (`UART1`) phát hiện người.
+  * `robot_dog_firmware/include/arm_6dof.h`: Điều khiển mượt & chuỗi gắp đồ tự động 6-DOF (`ARM_POSE_REACH → GRAB → LIFT → HOME`), điều khiển trực tiếp qua Web UI `192.168.4.1`.
