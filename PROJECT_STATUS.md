@@ -42,6 +42,16 @@
 
 - [x] **Giai đoạn 4 — Firmware ESP32-S3 N16R8 (PlatformIO / Arduino):**
   * Đã tạo tại `robot_dog_firmware/`: `platformio.ini`, `include/config.h`, `src/kinematics.h`, `src/main.cpp`, và `include/rl_policy.h` (xuất từ `robot_dog_sim/export_ppo_to_cpp.py`).
-- [x] **Giai đoạn 5 — Tích hợp Cảm biến & Gắp đồ 6-DOF:**
-  * `robot_dog_firmware/include/sensors.h`: Đọc 2× VL53L1X (`0x30` & `0x29` qua `XSHUT`) để né vật cản + Radar LD2410B (`UART1`) phát hiện người.
-  * `robot_dog_firmware/include/arm_6dof.h`: Điều khiển mượt & chuỗi gắp đồ tự động 6-DOF (`ARM_POSE_REACH → GRAB → LIFT → HOME`), điều khiển trực tiếp qua Web UI `192.168.4.1`.
+- [x] **Giai đoạn 5 — Tích hợp Cảm biến & Gắp đồ 6-DOF (Bản nền):**
+  * `robot_dog_firmware/include/sensors.h`: Đọc 2× VL53L1X (`0x30` & `0x29` qua `XSHUT`) để né vật cản + Radar LD2410B (`UART1`) phát hiện người (dừng khi `< 60 cm`).
+  * `robot_dog_firmware/include/arm_6dof.h`: Điều khiển mượt & chuỗi gắp đồ theo góc cố định (`ARM_POSE_REACH → GRAB → LIFT → HOME`), điều khiển qua Web UI `192.168.4.1`.
+
+---
+
+## 4. Phần mở rộng chờ làm tiếp (khi có đủ phần cứng)
+
+- [ ] **Camera + Tự xoay hướng về phía người & Gắp đồ chính xác:**
+  * **Hiện trạng chưa bật Camera** vì chưa chốt mã board ESP32-S3 Camera (Freenove / ESP32-S3-CAM / ESP32-S3-EYE có chân DVP khác nhau).
+  * **Hướng về phía người:** LD2410B chỉ đo khoảng cách 1D (không biết trái/phải). Khi tích hợp Camera, dùng tâm người trên khung hình để điều khiển `cmdYaw` quay thân robot đối diện người.
+  * **Gắp đồ chính xác:** Dùng Camera căn giữa vật + dùng 2× VL53L1X căn khoảng cách tới tầm với tay + viết hàm **IK cho cánh tay 6-DOF** thay cho bộ góc cố định hiện tại.
+- [ ] **Hiệu chuẩn thực tế:** Chỉnh `legOffsetDeg[12]` trong `config.h` sau khi lắp horn servo lên khung PVC thật; nếu muốn chạy AI (`rl_policy.h`) trên robot thật cần gắn thêm **IMU (MPU6050)** lên bus I2C `GPIO 8/9`.
