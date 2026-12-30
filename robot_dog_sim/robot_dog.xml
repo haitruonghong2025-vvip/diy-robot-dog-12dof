@@ -1,5 +1,5 @@
 <mujoco model="diy_robot_dog_12dof">
-  <compiler angle="radian" autolimits="true"/>
+  <compiler angle="degree" autolimits="true"/>
   <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" iterations="50" solver="Newton"/>
 
   <default>
@@ -48,18 +48,18 @@
       <!-- ================= FRONT LEFT (FL) ================= -->
       <body name="FL_hip" pos="0.105 0.068 0">
         <inertial pos="0 0.01 0" mass="0.07" diaginertia="0.00005 0.00005 0.00005"/>
-        <joint name="FL_hip_roll" type="hinge" axis="1 0 0" range="-0.55 0.55"/>
+        <joint name="FL_hip_roll" type="hinge" axis="1 0 0" range="-32 32"/>
         <geom name="FL_hip_servo" type="box" pos="0 0.01 0" size="0.020 0.020 0.015" class="servo_case"/>
 
         <body name="FL_thigh" pos="0 0.028 0">
           <inertial pos="0 0 -0.040" mass="0.11" diaginertia="0.00008 0.00008 0.00002"/>
-          <joint name="FL_hip_pitch" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+          <joint name="FL_hip_pitch" type="hinge" axis="0 1 0" range="-70 70"/>
           <geom name="FL_femur" type="capsule" fromto="0 0 0 0 0 -0.080" size="0.011" class="pvc_leg"/>
           <geom name="FL_knee_servo" type="box" pos="0 0 -0.080" size="0.020 0.012 0.020" class="servo_case"/>
 
           <body name="FL_calf" pos="0 0 -0.080">
             <inertial pos="0 0 -0.050" mass="0.06" diaginertia="0.00005 0.00005 0.00001"/>
-            <joint name="FL_knee_pitch" type="hinge" axis="0 1 0" range="-2.4 -0.2"/>
+            <joint name="FL_knee_pitch" type="hinge" axis="0 1 0" range="-138 -12"/>
             <geom name="FL_tibia" type="capsule" fromto="0 0 0 0 0 -0.100" size="0.009" class="pvc_leg"/>
             <geom name="FL_foot" pos="0 0 -0.100" class="foot_rubber"/>
             <site name="FL_foot_site" pos="0 0 -0.100" size="0.013"/>
@@ -70,18 +70,18 @@
       <!-- ================= FRONT RIGHT (FR) ================= -->
       <body name="FR_hip" pos="0.105 -0.068 0">
         <inertial pos="0 -0.01 0" mass="0.07" diaginertia="0.00005 0.00005 0.00005"/>
-        <joint name="FR_hip_roll" type="hinge" axis="1 0 0" range="-0.55 0.55"/>
+        <joint name="FR_hip_roll" type="hinge" axis="1 0 0" range="-32 32"/>
         <geom name="FR_hip_servo" type="box" pos="0 -0.01 0" size="0.020 0.020 0.015" class="servo_case"/>
 
         <body name="FR_thigh" pos="0 -0.028 0">
           <inertial pos="0 0 -0.040" mass="0.11" diaginertia="0.00008 0.00008 0.00002"/>
-          <joint name="FR_hip_pitch" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+          <joint name="FR_hip_pitch" type="hinge" axis="0 1 0" range="-70 70"/>
           <geom name="FR_femur" type="capsule" fromto="0 0 0 0 0 -0.080" size="0.011" class="pvc_leg"/>
           <geom name="FR_knee_servo" type="box" pos="0 0 -0.080" size="0.020 0.012 0.020" class="servo_case"/>
 
           <body name="FR_calf" pos="0 0 -0.080">
             <inertial pos="0 0 -0.050" mass="0.06" diaginertia="0.00005 0.00005 0.00001"/>
-            <joint name="FR_knee_pitch" type="hinge" axis="0 1 0" range="-2.4 -0.2"/>
+            <joint name="FR_knee_pitch" type="hinge" axis="0 1 0" range="-138 -12"/>
             <geom name="FR_tibia" type="capsule" fromto="0 0 0 0 0 -0.100" size="0.009" class="pvc_leg"/>
             <geom name="FR_foot" pos="0 0 -0.100" class="foot_rubber"/>
             <site name="FR_foot_site" pos="0 0 -0.100" size="0.013"/>
@@ -92,18 +92,18 @@
       <!-- ================= REAR LEFT (RL) ================= -->
       <body name="RL_hip" pos="-0.105 0.068 0">
         <inertial pos="0 0.01 0" mass="0.07" diaginertia="0.00005 0.00005 0.00005"/>
-        <joint name="RL_hip_roll" type="hinge" axis="1 0 0" range="-0.55 0.55"/>
+        <joint name="RL_hip_roll" type="hinge" axis="1 0 0" range="-32 32"/>
         <geom name="RL_hip_servo" type="box" pos="0 0.01 0" size="0.020 0.020 0.015" class="servo_case"/>
 
         <body name="RL_thigh" pos="0 0.028 0">
           <inertial pos="0 0 -0.040" mass="0.11" diaginertia="0.00008 0.00008 0.00002"/>
-          <joint name="RL_hip_pitch" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+          <joint name="RL_hip_pitch" type="hinge" axis="0 1 0" range="-70 70"/>
           <geom name="RL_femur" type="capsule" fromto="0 0 0 0 0 -0.080" size="0.011" class="pvc_leg"/>
           <geom name="RL_knee_servo" type="box" pos="0 0 -0.080" size="0.020 0.012 0.020" class="servo_case"/>
 
           <body name="RL_calf" pos="0 0 -0.080">
             <inertial pos="0 0 -0.050" mass="0.06" diaginertia="0.00005 0.00005 0.00001"/>
-            <joint name="RL_knee_pitch" type="hinge" axis="0 1 0" range="-2.4 -0.2"/>
+            <joint name="RL_knee_pitch" type="hinge" axis="0 1 0" range="-138 -12"/>
             <geom name="RL_tibia" type="capsule" fromto="0 0 0 0 0 -0.100" size="0.009" class="pvc_leg"/>
             <geom name="RL_foot" pos="0 0 -0.100" class="foot_rubber"/>
             <site name="RL_foot_site" pos="0 0 -0.100" size="0.013"/>
@@ -114,18 +114,18 @@
       <!-- ================= REAR RIGHT (RR) ================= -->
       <body name="RR_hip" pos="-0.105 -0.068 0">
         <inertial pos="0 -0.01 0" mass="0.07" diaginertia="0.00005 0.00005 0.00005"/>
-        <joint name="RR_hip_roll" type="hinge" axis="1 0 0" range="-0.55 0.55"/>
+        <joint name="RR_hip_roll" type="hinge" axis="1 0 0" range="-32 32"/>
         <geom name="RR_hip_servo" type="box" pos="0 -0.01 0" size="0.020 0.020 0.015" class="servo_case"/>
 
         <body name="RR_thigh" pos="0 -0.028 0">
           <inertial pos="0 0 -0.040" mass="0.11" diaginertia="0.00008 0.00008 0.00002"/>
-          <joint name="RR_hip_pitch" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+          <joint name="RR_hip_pitch" type="hinge" axis="0 1 0" range="-70 70"/>
           <geom name="RR_femur" type="capsule" fromto="0 0 0 0 0 -0.080" size="0.011" class="pvc_leg"/>
           <geom name="RR_knee_servo" type="box" pos="0 0 -0.080" size="0.020 0.012 0.020" class="servo_case"/>
 
           <body name="RR_calf" pos="0 0 -0.080">
             <inertial pos="0 0 -0.050" mass="0.06" diaginertia="0.00005 0.00005 0.00001"/>
-            <joint name="RR_knee_pitch" type="hinge" axis="0 1 0" range="-2.4 -0.2"/>
+            <joint name="RR_knee_pitch" type="hinge" axis="0 1 0" range="-138 -12"/>
             <geom name="RR_tibia" type="capsule" fromto="0 0 0 0 0 -0.100" size="0.009" class="pvc_leg"/>
             <geom name="RR_foot" pos="0 0 -0.100" class="foot_rubber"/>
             <site name="RR_foot_site" pos="0 0 -0.100" size="0.013"/>
@@ -164,7 +164,7 @@
   </sensor>
 
   <keyframe>
-    <!-- Standing pose: femur ~ +0.55 rad, knee ~ -1.10 rad -->
+    <!-- Luu y: rieng qpos/ctrl trong keyframe cua MuJoCo luon tinh bang radian (0.55 rad = 31.5 deg, -1.10 rad = -63 deg) -->
     <key name="home"
          qpos="0 0 0.165  1 0 0 0  0 0.55 -1.10  0 0.55 -1.10  0 0.55 -1.10  0 0.55 -1.10"
          ctrl="0 0.55 -1.10  0 0.55 -1.10  0 0.55 -1.10  0 0.55 -1.10"/>
