@@ -161,3 +161,7 @@ Khi bạn đã hiểu `test_sim.py` (dùng công thức toán học IK cố đ�
    * **Đầu ra (Action — 12 con số trong `[-1, 1]`):** Mức điều chỉnh góc cho 12 servo quanh tư thế `home`.
    * **Điểm thưởng (Reward):** Thưởng lớn nếu tiến theo trục `+X` (`2.0 * vx`), thưởng giữ thân thẳng đứng (`0.5 * upright`), phạt nếu lắc ngang hoặc giật cục.
 2. **`train_rl.py`:** Dùng thuật toán **PPO** (`Stable-Baselines3`) cho robot thử hàng trăm nghìn bước trong MuJoCo để tự tìm ra cách bước đi tối ưu mà không cần viết công thức dáng đi bằng tay.
+3. **Xuất model AI xuống ESP32-S3 (`export_ppo_to_cpp.py`):** Sau khi train xong file `robot_dog_ppo.zip`, chạy lệnh sau để tự động chuyển đổi thành file C++ `robot_dog_firmware/include/rl_policy.h` cho ESP32-S3:
+   ```powershell
+   & 'd:\fusion\.venv\Scripts\python.exe' d:\fusion\robot_dog_sim\export_ppo_to_cpp.py
+   ```
