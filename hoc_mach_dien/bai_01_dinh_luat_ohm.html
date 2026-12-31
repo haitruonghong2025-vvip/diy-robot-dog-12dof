@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 1: Điện áp (V), Dòng điện (I), Điện trở (R) & Định luật Ohm</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1050px; margin: 0 auto; display: grid; grid-template-columns: 520px 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 14px; }
+  .slider-row input { flex: 1; }
+  .val { width: 80px; text-align: right; font-family: Consolas, monospace; color: #38bdf8; font-weight: 700; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .m { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; text-align: center; }
+  .m .lbl { font-size: 11px; color: #94a3b8; }
+  .m .num { font-size: 22px; font-weight: 700; font-family: Consolas, monospace; margin-top: 2px; }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; line-height: 1.55; }
+  .warn { border-left-color: #ef4444; background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .ok   { border-left-color: #22c55e; background: rgba(34,197,94,0.10); color: #86efac; }
+  button { background: #0284c7; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button.off { background: #475569; }
+  svg { display: block; margin: 0 auto; background: #0f172a; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Bài 1: Điện áp (V) — Dòng điện (I) — Điện trở (R) &amp; Định luật Ohm</h1>
+<p class="sub">Bấm công tắc và kéo thanh trượt để nhìn dòng điện chạy thật trong mạch kín</p>
+
+<div class="grid">
+  <div class="card">
+    <svg width="480" height="360" viewBox="0 0 480 360">
+      <!-- Circuit loop -->
+      <path id="wire_path" d="M 90 250 L 90 80 L 180 80 M 225 80 L 390 80 L 390 150 M 390 210 L 390 280 L 90 280 L 90 250"
+            fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Animated current dots -->
+      <path id="flow_dots" d="M 90 250 L 90 80 L 390 80 L 390 280 L 90 280 Z"
+            fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="4 16" stroke-linecap="round" opacity="0.9"/>
+
+      <!-- Battery (Left) -->
+      <rect x="65" y="150" width="50" height="70" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+      <text x="90" y="178" fill="#ef4444" font-size="13" font-weight="700" text-anchor="middle">+ V</text>
+      <text id="svg_v" x="90" y="200" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">5.0 V</text>
+      <text x="90" y="235" fill="#94a3b8" font-size="11" text-anchor="middle">Nguồn Pin</text>
+
+      <!-- Switch (Top Left) -->
+      <circle cx="180" cy="80" r="5" fill="#38bdf8"/>
+      <circle cx="225" cy="80" r="5" fill="#38bdf8"/>
+      <line id="sw_arm" x1="180" y1="80" x2="225" y2="80" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+      <text id="sw_lbl" x="202" y="58" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">Công tắc: ĐÓNG</text>
+
+      <!-- Resistor (Top Right) -->
+      <rect x="265" y="64" width="80" height="32" rx="4" fill="#1e293b" stroke="#f97316" stroke-width="2"/>
+      <text id="svg_r" x="305" y="85" fill="#fdba74" font-size="13" font-weight="700" text-anchor="middle">330 Ω</text>
+      <text x="305" y="114" fill="#94a3b8" font-size="11" text-anchor="middle">Điện trở cản dòng</text>
+
+      <!-- LED Load (Right) -->
+      <circle id="led_glow" cx="390" cy="180" r="34" fill="rgba(34,197,94,0.25)"/>
+      <circle id="led_bulb" cx="390" cy="180" r="18" fill="#22c55e" stroke="#f8fafc" stroke-width="2"/>
+      <text x="390" y="184" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">LED</text>
+      <text id="led_lbl" x="325" y="184" fill="#86efac" font-size="12" font-weight="700" text-anchor="end">Sáng đẹp</text>
+
+      <!-- GND Symbol (Bottom) -->
+      <line x1="240" y1="280" x2="240" y2="305" stroke="#64748b" stroke-width="3"/>
+      <line x1="220" y1="305" x2="260" y2="305" stroke="#64748b" stroke-width="3"/>
+      <line x1="227" y1="313" x2="253" y2="313" stroke="#64748b" stroke-width="3"/>
+      <line x1="234" y1="321" x2="246" y2="321" stroke="#64748b" stroke-width="3"/>
+      <text x="240" y="340" fill="#94a3b8" font-size="11" text-anchor="middle">GND (Mass 0V)</text>
+    </svg>
+
+    <div style="text-align:center;margin-top:12px">
+      <button id="btn_sw" onclick="toggleSw()">Bấm để NGẮT công tắc (Mở mạch)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="slider-row">
+      <span>1. Điện áp nguồn (<b>V</b>):</span>
+      <input type="range" id="sv" min="2" max="12" step="0.5" value="5" oninput="calc()">
+      <span class="val" id="vv">5.0 V</span>
+    </div>
+    <div class="slider-row">
+      <span>2. Điện trở cản dòng (<b>R</b>):</span>
+      <input type="range" id="sr" min="50" max="1000" step="10" value="330" oninput="calc()">
+      <span class="val" id="vr">330 Ω</span>
+    </div>
+
+    <div class="metrics">
+      <div class="m">
+        <div class="lbl">DÒNG ĐIỆN (I = (V - 2V) / R)</div>
+        <div class="num" id="out_i" style="color:#facc15">9.1 mA</div>
+      </div>
+      <div class="m">
+        <div class="lbl">CÔNG SUẤT MẠCH (P = V × I)</div>
+        <div class="num" id="out_p" style="color:#38bdf8">45.5 mW</div>
+      </div>
+    </div>
+
+    <div id="status_box" class="box ok"></div>
+    <div id="live_formula" class="box" style="border-left-color:#facc15"></div>
+
+    <div class="box">
+      <b>Ví dụ Ống nước để nhớ suốt đời:</b><br/>
+      • <b>Điện áp V (Volt):</b> Là <b>áp lực nước</b> đẩy từ bồn cao xuống.<br/>
+      • <b>Điện trở R (Ohm - Ω):</b> Là <b>độ hẹp của ống</b> (ống càng hẹp, R càng lớn → cản nước càng mạnh).<br/>
+      • <b>Dòng điện I (Ampe - A):</b> Là <b>lượng nước chảy qua ống</b> mỗi giây.<br/>
+      ⇒ <b>Định luật Ohm:</b> <code>I = V / R</code> (Áp càng mạnh hoặc ống càng rộng thì dòng chảy càng lớn).
+    </div>
+  </div>
+</div>
+
+<script>
+let swClosed = true;
+let offset = 0;
+let speed = 1.0;
+
+function toggleSw() {
+  swClosed = !swClosed;
+  const btn = document.getElementById('btn_sw');
+  if (swClosed) {
+    btn.textContent = 'Bấm để NGẮT công tắc (Mở mạch)';
+    btn.classList.remove('off');
+    document.getElementById('sw_arm').setAttribute('y2', '80');
+    document.getElementById('sw_lbl').textContent = 'Công tắc: ĐÓNG';
+  } else {
+    btn.textContent = 'Bấm để ĐÓNG công tắc (Kín mạch)';
+    btn.classList.add('off');
+    document.getElementById('sw_arm').setAttribute('y2', '58');
+    document.getElementById('sw_lbl').textContent = 'Công tắc: MỞ (Hở mạch)';
+  }
+  calc();
+}
+
+function calc() {
+  const V = parseFloat(document.getElementById('sv').value);
+  const R = parseFloat(document.getElementById('sr').value);
+  document.getElementById('vv').textContent = V.toFixed(1) + ' V';
+  document.getElementById('vr').textContent = R + ' Ω';
+  document.getElementById('svg_v').textContent = V.toFixed(1) + ' V';
+  document.getElementById('svg_r').textContent = R + ' Ω';
+
+  // LED thuong an khoang 2.0V, neu V <= 2V hoac cong tac mo -> dong = 0
+  let I_ma = 0;
+  if (swClosed && V > 2.0) {
+    I_ma = ((V - 2.0) / R) * 1000.0;
+  }
+  const P_mw = V * I_ma;
+
+  document.getElementById('out_i').textContent = I_ma.toFixed(1) + ' mA';
+  document.getElementById('out_p').textContent = P_mw.toFixed(1) + ' mW';
+
+  const lf = document.getElementById('live_formula');
+  if (!swClosed) {
+    lf.innerHTML = `<b>Tính toán tại thời điểm hiện tại:</b><br/>Công tắc đang <b>MỞ (hở mạch)</b> ⇒ <code>I = 0 mA</code>, <code>P = 0 mW</code>.`;
+  } else {
+    const vDrop = Math.max(0, V - 2.0);
+    const I_a = I_ma / 1000.0;
+    lf.innerHTML = `<b>Tính toán tại thời điểm hiện tại:</b><br/>` +
+      `• <code>I = (V - V_LED) / R = (${V.toFixed(1)} - 2.0) / ${R} = ${vDrop.toFixed(1)} / ${R} = ${I_a.toFixed(4)} A = <b>${I_ma.toFixed(1)} mA</b></code><br/>` +
+      `• <code>P = V × I = ${V.toFixed(1)} × ${I_a.toFixed(4)} = <b>${P_mw.toFixed(1)} mW</b></code>`;
+  }
+
+  const dots = document.getElementById('flow_dots');
+  const bulb = document.getElementById('led_bulb');
+  const glow = document.getElementById('led_glow');
+  const lbl  = document.getElementById('led_lbl');
+  const sbox = document.getElementById('status_box');
+
+  if (!swClosed || I_ma <= 0.1) {
+    speed = 0;
+    dots.style.opacity = 0;
+    bulb.setAttribute('fill', '#334155');
+    glow.setAttribute('fill', 'rgba(0,0,0,0)');
+    lbl.textContent = 'Tắt (0 mA)';
+    lbl.setAttribute('fill', '#94a3b8');
+    sbox.className = 'box';
+    sbox.innerHTML = '<b>Mạch hở:</b> Khi công tắc mở, không có đường khép kín về Mass (GND) nên dòng điện I = <b>0 mA</b>.';
+  } else if (I_ma > 25.0) {
+    speed = Math.min(8, I_ma / 8.0);
+    dots.style.opacity = 1;
+    bulb.setAttribute('fill', '#ef4444');
+    glow.setAttribute('fill', 'rgba(239,68,68,0.45)');
+    lbl.textContent = 'QUÁ DÒNG / CHÁY LED!';
+    lbl.setAttribute('fill', '#ef4444');
+    sbox.className = 'box warn';
+    sbox.innerHTML = `<b>Cảnh báo cháy LED!</b> Dòng đang là <b>${I_ma.toFixed(1)} mA</b> (LED thường chỉ chịu tối đa ~20 mA). Hãy <b>tăng điện trở R</b> hoặc <b>giảm áp V</b>!`;
+  } else {
+    speed = Math.max(0.4, I_ma / 6.0);
+    dots.style.opacity = 1;
+    const alpha = Math.min(0.6, 0.15 + I_ma / 35.0);
+    bulb.setAttribute('fill', '#22c55e');
+    glow.setAttribute('fill', `rgba(34,197,94,${alpha.toFixed(2)})`);
+    lbl.textContent = I_ma < 3 ? 'Sáng mờ' : 'Sáng đẹp';
+    lbl.setAttribute('fill', '#86efac');
+    sbox.className = 'box ok';
+    sbox.innerHTML = `<b>An toàn!</b> Với nguồn ${V.toFixed(1)}V và trở ${R}Ω, dòng qua LED là <b>${I_ma.toFixed(1)} mA</b> (mức lý tưởng 5–20 mA).`;
+  }
+}
+
+function animate() {
+  if (speed > 0) {
+    offset -= speed;
+    document.getElementById('flow_dots').setAttribute('stroke-dashoffset', offset);
+  }
+  requestAnimationFrame(animate);
+}
+calc();
+animate();
+</script>
+</body>
+</html>

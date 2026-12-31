@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 2: Cách đọc Ký hiệu trên Schematic</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .sym-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sym-btn { background: #0f172a; border: 2px solid #334155; border-radius: 10px; padding: 10px; cursor: pointer; text-align: center; transition: 0.15s; }
+  .sym-btn:hover, .sym-btn.active { border-color: #38bdf8; background: #172554; }
+  .sym-btn svg { display: block; margin: 0 auto 6px; }
+  .sym-btn span { font-size: 12px; font-weight: 700; color: #f8fafc; }
+  .explain { background: #0f172a; border-left: 3px solid #38bdf8; padding: 12px; border-radius: 8px; margin-top: 14px; font-size: 13px; line-height: 1.6; min-height: 90px; }
+  .quiz-q { background: #0f172a; border-radius: 8px; padding: 12px; margin-bottom: 10px; font-size: 13px; }
+  .q-btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  button.qbtn { background: #334155; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  button.qbtn:hover { background: #0284c7; }
+  .res { margin-top: 6px; font-weight: 700; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Bài 2: Cách đọc Ký hiệu trên Schematic (Sơ đồ Nguyên lý)</h1>
+<p class="sub">Bấm vào từng ký hiệu bên trái để xem ý nghĩa &amp; làm 3 câu kiểm tra nhanh bên phải</p>
+
+<div class="grid">
+  <div class="card">
+    <h3 style="margin-top:0;color:#38bdf8">1. Bấm vào từng ký hiệu để học</h3>
+    <div class="sym-grid">
+      <div class="sym-btn active" onclick="showInfo('gnd', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <line x1="40" y1="6" x2="40" y2="26" stroke="#94a3b8" stroke-width="2.5"/>
+          <line x1="20" y1="26" x2="60" y2="26" stroke="#94a3b8" stroke-width="2.5"/>
+          <line x1="27" y1="34" x2="53" y2="34" stroke="#94a3b8" stroke-width="2.5"/>
+          <line x1="34" y1="42" x2="46" y2="42" stroke="#94a3b8" stroke-width="2.5"/>
+        </svg>
+        <span>Mass (GND)</span>
+      </div>
+
+      <div class="sym-btn" onclick="showInfo('vcc', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <line x1="40" y1="48" x2="40" y2="22" stroke="#ef4444" stroke-width="2.5"/>
+          <line x1="24" y1="22" x2="56" y2="22" stroke="#ef4444" stroke-width="2.5"/>
+          <text x="40" y="15" fill="#ef4444" font-size="12" font-weight="700" text-anchor="middle">+5V</text>
+        </svg>
+        <span>Nguồn (+5V/3V3)</span>
+      </div>
+
+      <div class="sym-btn" onclick="showInfo('junction', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <line x1="10" y1="27" x2="70" y2="27" stroke="#22c55e" stroke-width="2.5"/>
+          <line x1="40" y1="6" x2="40" y2="48" stroke="#22c55e" stroke-width="2.5"/>
+          <circle cx="40" cy="27" r="5" fill="#22c55e"/>
+        </svg>
+        <span>Có chấm (Nối)</span>
+      </div>
+
+      <div class="sym-btn" onclick="showInfo('cross', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <line x1="10" y1="27" x2="70" y2="27" stroke="#eab308" stroke-width="2.5"/>
+          <line x1="40" y1="6" x2="40" y2="48" stroke="#eab308" stroke-width="2.5"/>
+        </svg>
+        <span>Không chấm (Cắt qua)</span>
+      </div>
+
+      <div class="sym-btn" onclick="showInfo('net', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <line x1="10" y1="28" x2="36" y2="28" stroke="#a855f7" stroke-width="2.5"/>
+          <polygon points="36,18 68,18 74,28 68,38 36,38" fill="#1e1b4b" stroke="#a855f7" stroke-width="2"/>
+          <text x="53" y="32" fill="#e9d5ff" font-size="11" font-weight="700" text-anchor="middle">SDA</text>
+        </svg>
+        <span>Net Label (Nhãn)</span>
+      </div>
+
+      <div class="sym-btn" onclick="showInfo('res', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <path d="M 8 27 L 20 27 L 24 18 L 32 36 L 40 18 L 48 36 L 56 18 L 60 27 L 72 27" fill="none" stroke="#f97316" stroke-width="2.5"/>
+        </svg>
+        <span>Điện trở (R)</span>
+      </div>
+
+      <div class="sym-btn" onclick="showInfo('cap', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <line x1="10" y1="27" x2="35" y2="27" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="35" y1="12" x2="35" y2="42" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M 47 12 Q 41 27 47 42" fill="none" stroke="#38bdf8" stroke-width="3"/>
+          <line x1="45" y1="27" x2="70" y2="27" stroke="#38bdf8" stroke-width="2.5"/>
+          <text x="27" y="16" fill="#38bdf8" font-size="12" font-weight="700">+</text>
+        </svg>
+        <span>Tụ hóa (+ / -)</span>
+      </div>
+
+      <div class="sym-btn" onclick="showInfo('diode', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <line x1="10" y1="27" x2="30" y2="27" stroke="#f472b6" stroke-width="2.5"/>
+          <polygon points="30,15 30,39 50,27" fill="#f472b6"/>
+          <line x1="50" y1="15" x2="50" y2="39" stroke="#f472b6" stroke-width="3"/>
+          <line x1="50" y1="27" x2="70" y2="27" stroke="#f472b6" stroke-width="2.5"/>
+        </svg>
+        <span>Diode (1 chiều)</span>
+      </div>
+
+      <div class="sym-btn" onclick="showInfo('led', this)">
+        <svg width="80" height="54" viewBox="0 0 80 54">
+          <line x1="10" y1="30" x2="28" y2="30" stroke="#4ade80" stroke-width="2.5"/>
+          <polygon points="28,18 28,42 48,30" fill="#4ade80"/>
+          <line x1="48" y1="18" x2="48" y2="42" stroke="#4ade80" stroke-width="3"/>
+          <line x1="48" y1="30" x2="70" y2="30" stroke="#4ade80" stroke-width="2.5"/>
+          <line x1="38" y1="14" x2="46" y2="6" stroke="#4ade80" stroke-width="2"/>
+          <line x1="46" y1="16" x2="54" y2="8" stroke="#4ade80" stroke-width="2"/>
+        </svg>
+        <span>Đèn LED</span>
+      </div>
+    </div>
+
+    <div id="info_box" class="explain"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;color:#38bdf8">2. Thực hành đọc mạch mẫu</h3>
+    <svg width="100%" height="190" viewBox="0 0 460 190" style="background:#0f172a;border-radius:8px;margin-bottom:12px">
+      <!-- Power +3V3 -->
+      <line x1="50" y1="40" x2="50" y2="22" stroke="#ef4444" stroke-width="2.5"/>
+      <line x1="35" y1="22" x2="65" y2="22" stroke="#ef4444" stroke-width="2.5"/>
+      <text x="50" y="15" fill="#ef4444" font-size="11" font-weight="700" text-anchor="middle">+3V3</text>
+
+      <!-- Wire A from +3V3 to R1 to Node P -->
+      <line x1="50" y1="40" x2="100" y2="40" stroke="#cbd5e1" stroke-width="2.5"/>
+      <path d="M 100 40 L 110 40 L 114 32 L 122 48 L 130 32 L 138 48 L 142 40 L 155 40" fill="none" stroke="#f97316" stroke-width="2.5"/>
+      <text x="126" y="25" fill="#fdba74" font-size="11" text-anchor="middle">R1 (4.7kΩ)</text>
+      <line x1="155" y1="40" x2="260" y2="40" stroke="#cbd5e1" stroke-width="2.5"/>
+
+      <!-- Junction at (210, 40) going down to Net Label SDA -->
+      <circle cx="210" cy="40" r="5" fill="#22c55e"/>
+      <text x="210" y="28" fill="#86efac" font-size="11" text-anchor="middle">Điểm A</text>
+      <line x1="210" y1="40" x2="210" y2="125" stroke="#cbd5e1" stroke-width="2.5"/>
+
+      <!-- Wire B crossing horizontally at y=90 WITHOUT junction -->
+      <line x1="80" y1="90" x2="340" y2="90" stroke="#eab308" stroke-width="2.5"/>
+      <text x="115" y="82" fill="#fde047" font-size="11">Dây Vàng (Điểm B ở chỗ cắt)</text>
+
+      <!-- Net Label SDA at bottom of vertical wire -->
+      <polygon points="185,125 235,125 235,152 185,152" fill="#1e1b4b" stroke="#a855f7" stroke-width="2"/>
+      <text x="210" y="143" fill="#e9d5ff" font-size="11" font-weight="700" text-anchor="middle">SDA</text>
+
+      <!-- Another SDA Net Label on the right -->
+      <rect x="330" y="115" width="95" height="50" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <text x="377" y="144" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">PCA9685</text>
+      <line x1="285" y1="140" x2="330" y2="140" stroke="#cbd5e1" stroke-width="2.5"/>
+      <polygon points="250,128 285,128 292,140 285,152 250,152" fill="#1e1b4b" stroke="#a855f7" stroke-width="2"/>
+      <text x="268" y="144" fill="#e9d5ff" font-size="10" font-weight="700" text-anchor="middle">SDA</text>
+    </svg>
+
+    <div class="quiz-q">
+      <b>Câu 1:</b> Tại <b>Điểm A</b> (có chấm tròn xanh lá) và <b>Điểm B</b> (chỗ dây Vàng cắt ngang dây đứng), chỗ nào có nối điện với nhau?
+      <div class="q-btns">
+        <button class="qbtn" onclick="ans(1, true)">Chỉ Điểm A nối điện, Điểm B đi ngang qua nhau</button>
+        <button class="qbtn" onclick="ans(1, false)">Cả 2 chỗ đều nối điện</button>
+      </div>
+      <div id="r1" class="res"></div>
+    </div>
+
+    <div class="quiz-q">
+      <b>Câu 2:</b> Nhãn tím <code>SDA</code> ở giữa và nhãn <code>SDA</code> cắm vào <b>PCA9685</b> có nối với nhau không?
+      <div class="q-btns">
+        <button class="qbtn" onclick="ans(2, true)">Có! Cùng tên Net Label là tự động nối ngầm</button>
+        <button class="qbtn" onclick="ans(2, false)">Không, phải vẽ đường dây nối thẳng mới tính</button>
+      </div>
+      <div id="r2" class="res"></div>
+    </div>
+
+    <div class="quiz-q">
+      <b>Câu 3:</b> Nếu trên mạch có 5 ký hiệu <code>GND</code> ở 5 góc khác nhau, chúng có nối chung với nhau không?
+      <div class="q-btns">
+        <button class="qbtn" onclick="ans(3, true)">Có! Mọi ký hiệu GND đều chung 1 điểm 0V</button>
+        <button class="qbtn" onclick="ans(3, false)">Không, mỗi chỗ là 1 mức áp riêng</button>
+      </div>
+      <div id="r3" class="res"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const INFO = {
+  gnd: '<b>Mass (GND - Ground, 0V):</b> Là điểm mốc 0 Volt chung của toàn mạch. Thay vì kéo hàng chục sợi dây âm loằng ngoằng khắp bản vẽ, kỹ sư chỉ cần đặt ký hiệu <code>GND</code> ở các chân cần nối âm — <b>tất cả các ký hiệu GND trên cùng bản vẽ mặc định nối chung với nhau!</b>',
+  vcc: '<b>Nguồn (+5V, +3V3, VCC):</b> Tương tự như GND, mọi ký hiệu có tên giống nhau (ví dụ <code>+3V3</code>) đều tự động nối chung vào đường nguồn 3.3V để bản vẽ gọn gàng.',
+  junction: '<b>Nút giao có chấm tròn (Junction):</b> Hai đường dây cắt nhau và <b>CÓ chấm tròn đậm</b> ở ngã tư nghĩa là <b>CÓ hàn nối điện</b> thông nhau.',
+  cross: '<b>Dây đi ngang qua nhau (Không có chấm):</b> Hai dây vẽ cắt chéo chữ thập nhưng <b>KHÔNG có chấm tròn</b> nghĩa là <b>KHÔNG nối điện</b> (chúng chỉ đi chéo qua nhau như cầu vượt, bên ngoài có vỏ bọc cách điện).',
+  net: '<b>Net Label (Nhãn nối dây):</b> Thay vì vẽ 1 sợi dây dài từ chân ESP32-S3 vòng qua tận mạch PCA9685, ta đặt 2 nhãn cùng tên (ví dụ <code>SDA</code>) ở 2 đầu — phần mềm thiết kế mạch sẽ tự hiểu 2 điểm đó nối liền với nhau!',
+  res: '<b>Điện trở (Resistor - R):</b> Ký hiệu hình răng cưa (chuẩn Mỹ) hoặc hình chữ nhật (chuẩn Âu). Điện trở <b>không phân biệt cực +/-</b>, lắp chiều nào cũng được.',
+  cap: '<b>Tụ điện hóa (Polarized Capacitor):</b> Có dấu <b><code>+</code></b> ở bản cực thẳng và <b><code>-</code></b> ở bản cực cong. <b>Bắt buộc lắp đúng chiều</b> (cực <code>+</code> vào nguồn, <code>-</code> vào GND), lắp ngược có thể nổ tụ! (Tụ gốm nhỏ không có dấu <code>+</code> thì lắp chiều nào cũng được).',
+  diode: '<b>Diode (1 chiều):</b> Chỉ cho dòng điện chạy theo chiều mũi tên tam giác (từ Anode sang vạch ngang Cathode). Rất hay dùng để <b>chống cắm ngược pin</b>.',
+  led: '<b>Đèn LED (Light Emitting Diode):</b> Cũng là một loại Diode nhưng có thêm 2 mũi tên phát sáng ra ngoài. Chân nối vào vạch ngang là chân âm (<code>-</code> / Cathode).'
+};
+
+function showInfo(key, el) {
+  document.querySelectorAll('.sym-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('info_box').innerHTML = INFO[key];
+}
+
+function ans(q, ok) {
+  const el = document.getElementById('r' + q);
+  if (ok) {
+    el.style.color = '#4ade80';
+    el.textContent = '✓ Chính xác!';
+  } else {
+    el.style.color = '#f87171';
+    el.textContent = '✗ Chưa đúng rồi, bấm xem lại ký hiệu bên trái nhé!';
+  }
+}
+
+showInfo('gnd', document.querySelector('.sym-btn'));
+</script>
+</body>
+</html>
