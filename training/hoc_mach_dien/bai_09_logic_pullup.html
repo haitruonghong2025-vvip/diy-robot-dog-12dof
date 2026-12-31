@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 9: Mức Logic 3.3V vs 5V, Trở Pull-up / Pull-down & Chống dội</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 500px 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 12px; }
+  button { background: #334155; color: #fff; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  button:hover, button.active { background: #0284c7; border-color: #38bdf8; }
+  button.press { background: #16a34a; border-color: #4ade80; width: 100%; padding: 11px; font-size: 14px; margin-top: 8px; }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; line-height: 1.55; }
+  .warn { border-left-color: #ef4444; background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .ok   { border-left-color: #22c55e; background: rgba(34,197,94,0.10); color: #86efac; }
+  svg { display: block; margin: 0 auto; background: #0f172a; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Bài 9: Mức Logic `3.3V` vs `5V`, Trở Pull-up / Pull-down &amp; Chống dội phím</h1>
+<p class="sub">Tại sao không được nối nút bấm trực tiếp vào chân GPIO mà phải có trở kéo? Bấm thử để thấy chân "thả nổi" bị nhiễu ra sao!</p>
+
+<div class="grid">
+  <div class="card">
+    <b>1. Chọn kiểu đấu dây cho Nút bấm vào chân ESP32:</b>
+    <div class="btns">
+      <button onclick="setMode('float', this)" class="active">Không có trở (Thả nổi)</button>
+      <button onclick="setMode('pullup', this)">Trở Pull-up 10kΩ (+3.3V)</button>
+      <button onclick="setMode('pulldown', this)">Trở Pull-down 10kΩ (GND)</button>
+    </div>
+
+    <svg width="460" height="230" viewBox="0 0 460 230">
+      <!-- +3.3V rail -->
+      <text x="150" y="20" fill="#ef4444" font-size="12" font-weight="700" text-anchor="middle">+3.3V</text>
+      <line x1="130" y1="26" x2="170" y2="26" stroke="#ef4444" stroke-width="2.5"/>
+
+      <!-- Pull-up resistor visual -->
+      <g id="g_pullup" opacity="0.15">
+        <line x1="150" y1="26" x2="150" y2="45" stroke="#cbd5e1" stroke-width="2"/>
+        <rect x="138" y="45" width="24" height="42" rx="3" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+        <text x="150" y="70" fill="#fde047" font-size="10" font-weight="700" text-anchor="middle">10k</text>
+        <line x1="150" y1="87" x2="150" y2="115" stroke="#cbd5e1" stroke-width="2"/>
+      </g>
+
+      <!-- Main node -> ESP32 GPIO -->
+      <circle cx="150" cy="115" r="5" fill="#38bdf8"/>
+      <line x1="150" y1="115" x2="290" y2="115" stroke="#38bdf8" stroke-width="3"/>
+      <rect x="290" y="80" width="145" height="70" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <text x="362" y="106" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">ESP32-S3 đọc được:</text>
+      <text id="esp_read" x="362" y="132" fill="#facc15" font-size="16" font-weight="700" text-anchor="middle">NHẢY LOẠN (0/1)</text>
+
+      <!-- Pull-down resistor visual -->
+      <g id="g_pulldown" opacity="0.15">
+        <line x1="150" y1="115" x2="150" y2="138" stroke="#cbd5e1" stroke-width="2"/>
+        <rect x="138" y="138" width="24" height="42" rx="3" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+        <text x="150" y="163" fill="#e9d5ff" font-size="10" font-weight="700" text-anchor="middle">10k</text>
+        <line x1="150" y1="180" x2="150" y2="200" stroke="#cbd5e1" stroke-width="2"/>
+      </g>
+
+      <!-- Button branch on the left -->
+      <line x1="60" y1="115" x2="150" y2="115" stroke="#cbd5e1" stroke-width="2"/>
+      <circle cx="60" cy="115" r="4" fill="#22c55e"/>
+      <circle cx="60" cy="160" r="4" fill="#22c55e"/>
+      <line id="btn_arm" x1="60" y1="115" x2="40" y2="155" stroke="#22c55e" stroke-width="3"/>
+      <text x="32" y="140" fill="#86efac" font-size="11" text-anchor="end">Nút bấm</text>
+      <line x1="60" y1="160" x2="60" y2="200" stroke="#cbd5e1" stroke-width="2"/>
+      <text id="btn_rail" x="60" y="218" fill="#94a3b8" font-size="11" font-weight="700" text-anchor="middle">GND (0V)</text>
+
+      <!-- GND bottom -->
+      <line x1="130" y1="200" x2="170" y2="200" stroke="#64748b" stroke-width="2.5"/>
+      <text x="150" y="218" fill="#94a3b8" font-size="11" text-anchor="middle">GND (0V)</text>
+    </svg>
+
+    <button class="press" onmousedown="pressBtn(true)" onmouseup="pressBtn(false)" onmouseleave="pressBtn(false)" ontouchstart="pressBtn(true)" ontouchend="pressBtn(false)">
+      👆 BẤM GIỮ NÚT (Thả ra để xem trạng thái nghỉ)
+    </button>
+    <div id="sim_msg" class="box warn" style="margin-top:10px;margin-bottom:0"></div>
+  </div>
+
+  <div class="card">
+    <div class="box">
+      <b>1. Trở Pull-up &amp; Pull-down là gì?</b><br/>
+      • <b>Chân thả nổi (Floating):</b> Khi nút chưa bấm, dây nối vào ESP32 lơ lửng không nối vào `+3.3V` hay `GND` → giống như ăng-ten thu sóng nhiễu, đọc nhảy `0` và `1` liên tục!<br/>
+      • <b>Trở Pull-up (`10kΩ` lên `3.3V`):</b> Giữ chân mặc định ở mức **`1 (HIGH)`** khi chưa bấm; bấm nút kéo thẳng về **`0 (LOW)`**. <i>(Mẹo: Trên ESP32-S3, chỉ cần viết <code>pinMode(pin, INPUT_PULLUP)</code> là chip tự bật sẵn trở kéo lên bên trong!)</i><br/>
+      • <b>Trở Pull-down (`10kΩ` xuống `GND`):</b> Giữ chân mặc định ở mức **`0 (LOW)`** (giống hệt con `10kΩ` ở chân Gate MOSFET trong Bài 6!).
+    </div>
+
+    <div class="box" style="border-left-color:#f97316">
+      <b>2. Mức Logic `3.3V` (ESP32-S3) vs `5V` (Arduino / Cảm biến cũ):</b><br/>
+      • <b>ESP32 gửi tín hiệu (`3.3V`) → Mạch `5V`:</b> Thường <b>chạy được luôn</b> (vì mạch 5V nhận diện `> 2.5V` đã là mức `1`).<br/>
+      • <b>Mạch `5V` gửi tín hiệu → Chân ESP32 (`3.3V`):</b> <b>NGUY HIỂM!</b> Phải hạ xuống `3.3V` bằng <b>Cầu phân áp (Bài 3)</b> hoặc <b>Module Logic Level Shifter 3.3V↔5V</b>.
+    </div>
+
+    <div class="box" style="border-left-color:#a855f7;margin-bottom:0">
+      <b>3. Chống dội phím (Debounce):</b><br/>
+      Khi bạn bấm công tắc cơ khí 1 lần, lá đồng bên trong nảy lách tách vài chục lần trong `5–15 ms`, làm ESP32 tưởng bạn bấm 10 lần! Cách xử lý: chờ **`20–50 ms`** trong code (hoặc gắn 1 tụ gốm `100nF` song song với nút bấm).
+    </div>
+  </div>
+</div>
+
+<script>
+let mode = 'float';
+let pressed = false;
+
+function setMode(m, btn) {
+  mode = m;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('g_pullup').style.opacity   = (m === 'pullup') ? 1 : 0.12;
+  document.getElementById('g_pulldown').style.opacity = (m === 'pulldown') ? 1 : 0.12;
+  document.getElementById('btn_rail').textContent = (m === 'pulldown') ? '+3.3V' : 'GND (0V)';
+  document.getElementById('btn_rail').setAttribute('fill', (m === 'pulldown') ? '#ef4444' : '#94a3b8');
+  updateUI();
+}
+
+function pressBtn(p) {
+  pressed = p;
+  document.getElementById('btn_arm').setAttribute('x2', p ? '60' : '40');
+  document.getElementById('btn_arm').setAttribute('y2', p ? '160' : '155');
+  updateUI();
+}
+
+function updateUI() {
+  const rd  = document.getElementById('esp_read');
+  const msg = document.getElementById('sim_msg');
+  if (mode === 'float' && !pressed) {
+    msg.className = 'box warn';
+    msg.innerHTML = '<b>LỖI THẢ NỔI!</b> Không có trở kéo, chân GPIO bắt nhiễu tĩnh điện và nhảy 0/1 loạn xạ dù chưa bấm nút!';
+    return;
+  }
+  if (mode === 'pullup') {
+    rd.textContent = pressed ? '0 (LOW - ĐANG BẤM)' : '1 (HIGH - 3.3V)';
+    rd.setAttribute('fill', pressed ? '#4ade80' : '#38bdf8');
+    msg.className = 'box ok';
+    msg.innerHTML = pressed ? 'Nút bấm kéo thẳng chân GPIO xuống <code>GND (0V)</code>!' : 'Trở Pull-up 10kΩ giữ chắc chân GPIO ở mức <code>1 (3.3V)</code>, không bị nhiễu.';
+  } else if (mode === 'pulldown') {
+    rd.textContent = pressed ? '1 (HIGH - ĐANG BẤM)' : '0 (LOW - 0V)';
+    rd.setAttribute('fill', pressed ? '#4ade80' : '#38bdf8');
+    msg.className = 'box ok';
+    msg.innerHTML = pressed ? 'Nút bấm nối chân GPIO lên <code>+3.3V</code>!' : 'Trở Pull-down 10kΩ kéo chắc chân GPIO xuống <code>0 (0V)</code>, miễn nhiễm nhiễu.';
+  } else {
+    rd.textContent = '0 (LOW - ĐANG BẤM)';
+    rd.setAttribute('fill', '#4ade80');
+    msg.className = 'box';
+    msg.innerHTML = 'Lúc bấm nút thì đọc được 0V, nhưng hễ thả tay ra là chân lại nhảy loạn!';
+  }
+}
+
+setInterval(() => {
+  if (mode === 'float' && !pressed) {
+    const r = Math.random() > 0.5 ? '1 (NHIỄU!)' : '0 (NHIỄU!)';
+    const rd = document.getElementById('esp_read');
+    rd.textContent = r;
+    rd.setAttribute('fill', '#facc15');
+  }
+}, 220);
+
+updateUI();
+</script>
+</body>
+</html>
