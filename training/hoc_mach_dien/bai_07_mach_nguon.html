@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 7: Nguồn Tuyến tính (7805) vs Nguồn Xung Buck (LM2596)</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .wrap { max-width: 1050px; margin: 0 auto; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); margin-bottom: 16px; }
+  .slider-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-size: 14px; }
+  .slider-row input { flex: 1; }
+  .val { width: 80px; text-align: right; font-family: Consolas, monospace; color: #38bdf8; font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel { background: #0f172a; border: 2px solid #334155; border-radius: 10px; padding: 14px; }
+  .num { font-size: 26px; font-weight: 700; font-family: Consolas, monospace; margin: 6px 0; }
+  .bar-bg { height: 14px; background: #1e293b; border-radius: 7px; overflow: hidden; margin: 8px 0; }
+  .bar-fill { height: 100%; transition: 0.15s; }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; font-size: 13px; line-height: 1.55; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Bài 7: Mạch Hạ Áp — Tuyến tính (7805/AMS1117) vs Nguồn Xung Buck (LM2596)</h1>
+<p class="sub">Kéo thanh trượt Điện áp Pin &amp; Dòng tải để xem tại sao Robot Dog không dùng được 7805 mà phải dùng Buck!</p>
+
+<div class="wrap">
+  <div class="card">
+    <div class="slider-row">
+      <span>1. Điện áp đầu vào (<b>Vin</b> — Pin):</span>
+      <input type="range" id="svin" min="6.5" max="15.0" step="0.1" value="12.6" oninput="calc()">
+      <span class="val" id="vvin">12.6 V</span>
+    </div>
+    <div class="slider-row">
+      <span>2. Điện áp đầu ra cần lấy (<b>Vout</b>):</span>
+      <input type="range" id="svout" min="3.3" max="6.0" step="0.1" value="5.0" oninput="calc()">
+      <span class="val" id="vvout">5.0 V</span>
+    </div>
+    <div class="slider-row">
+      <span>3. Dòng tải tiêu thụ (<b>I</b>):</span>
+      <input type="range" id="si" min="0.1" max="10.0" step="0.1" value="1.5" oninput="calc()">
+      <span class="val" id="vi">1.5 A</span>
+    </div>
+  </div>
+
+  <div class="cols">
+    <!-- LINEAR REGULATOR -->
+    <div class="panel" id="p_lin">
+      <h3 style="margin-top:0;color:#f97316">Nguồn Tuyến tính (7805 / AMS1117)</h3>
+      <div style="font-size:12px;color:#94a3b8">Đốt phần áp dư thành NHIỆT để hạ áp</div>
+      <div style="margin-top:10px;font-size:13px">Công suất tỏa nhiệt (Làm nóng IC):</div>
+      <div class="num" id="lin_heat" style="color:#ef4444">11.4 W</div>
+      <div class="bar-bg"><div id="lin_bar" class="bar-fill" style="background:#ef4444;width:50%"></div></div>
+      <div id="lin_eff" style="font-size:13px;font-weight:700">Hiệu suất: 39.7%</div>
+      <div id="lin_msg" class="box" style="border-left-color:#ef4444;margin-bottom:0"></div>
+    </div>
+
+    <!-- BUCK CONVERTER -->
+    <div class="panel" id="p_buck" style="border-color:#22c55e">
+      <h3 style="margin-top:0;color:#22c55e">Nguồn Xung Buck (LM2596 / Buck 20A)</h3>
+      <div style="font-size:12px;color:#94a3b8">Băm xung + Cuộn cảm L + Diode Schottky + Tụ (Bài 4–6)</div>
+      <div style="margin-top:10px;font-size:13px">Công suất tỏa nhiệt (Rất mát):</div>
+      <div class="num" id="buck_heat" style="color:#4ade80">0.8 W</div>
+      <div class="bar-bg"><div id="buck_bar" class="bar-fill" style="background:#22c55e;width:10%"></div></div>
+      <div id="buck_eff" style="font-size:13px;font-weight:700">Hiệu suất: ~90.0%</div>
+      <div id="buck_msg" class="box" style="border-left-color:#22c55e;margin-bottom:0"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <b>Quy tắc vàng chọn mạch nguồn:</b>
+    <ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.6">
+      <li><b>Dùng Tuyến tính (LDO / AMS1117-3.3V):</b> Chỉ dùng khi <b>dòng rất nhỏ (&lt; 0.3A)</b> và chênh áp ít (như hạ <code>5V → 3.3V</code> trên board ESP32-S3, tỏa nhiệt chỉ ~0.3W, sạch nhiễu!).</li>
+      <li><b>Dùng Nguồn Xung Buck (LM2596, Buck 300W 20A):</b> Bắt buộc dùng khi <b>hạ áp sâu (12.6V → 5V/6V)</b> hoặc <b>tải nặng (&gt; 0.5A)</b> như nuôi 12–18 Servo!</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+function calc() {
+  const vin  = parseFloat(document.getElementById('svin').value);
+  const vout = parseFloat(document.getElementById('svout').value);
+  const I    = parseFloat(document.getElementById('si').value);
+
+  document.getElementById('vvin').textContent  = vin.toFixed(1) + ' V';
+  document.getElementById('vvout').textContent = vout.toFixed(1) + ' V';
+  document.getElementById('vi').textContent    = I.toFixed(1) + ' A';
+
+  const pOut = vout * I;
+
+  // Linear regulator
+  const linHeat = Math.max(0, (vin - vout) * I);
+  const linEff  = Math.min(100, (vout / vin) * 100);
+  document.getElementById('lin_heat').textContent = linHeat.toFixed(1) + ' W';
+  document.getElementById('lin_eff').textContent  = `Hiệu suất: ${linEff.toFixed(1)}% (Lãng phí ${(100 - linEff).toFixed(1)}% pin thành nhiệt!)`;
+  document.getElementById('lin_bar').style.width  = Math.min(100, (linHeat / 25.0) * 100) + '%';
+
+  const lm = document.getElementById('lin_msg');
+  if (linHeat > 2.0) {
+    lm.innerHTML = `<b>QUÁ NÓNG / CHÁY IC!</b> <code>P_nhiệt = (${vin.toFixed(1)} - ${vout.toFixed(1)}) × ${I.toFixed(1)} = <b>${linHeat.toFixed(1)} W</b></code>. IC 7805 không tản nhiệt chỉ chịu được ~1.5W → bốc khói hoặc tự ngắt ngay!`;
+  } else {
+    lm.innerHTML = `Chịu được (nhiệt <code>${linHeat.toFixed(1)} W</code>), phù hợp cho tải nhỏ như cảm biến hoặc mạch logic.`;
+  }
+
+  // Buck converter (~90% efficiency)
+  const buckEff = 90.0;
+  const buckPin = pOut / (buckEff / 100.0);
+  const buckHeat = buckPin - pOut;
+  document.getElementById('buck_heat').textContent = buckHeat.toFixed(1) + ' W';
+  document.getElementById('buck_eff').textContent  = `Hiệu suất: ~${buckEff.toFixed(0)}% (Dòng hút từ Pin 3S chỉ ${(buckPin/vin).toFixed(2)} A)`;
+  document.getElementById('buck_bar').style.width  = Math.min(100, (buckHeat / 25.0) * 100) + '%';
+
+  const bm = document.getElementById('buck_msg');
+  bm.innerHTML = `Đầu ra cấp <b>${pOut.toFixed(1)} W</b> nhưng chỉ tốn <b>${buckHeat.toFixed(1)} W</b> nhiệt! Khi kéo <code>10A</code> cho 12 Servo, Buck 300W 20A vẫn chạy mát và tiết kiệm Pin 3S gấp đôi.`;
+}
+calc();
+</script>
+</body>
+</html>
