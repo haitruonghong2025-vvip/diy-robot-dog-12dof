@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 4: Tụ điện & Cuộn cảm (Chống sụt áp & Lọc nhiễu)</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 540px 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  button { background: #334155; color: #fff; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  button:hover, button.active { background: #0284c7; border-color: #38bdf8; }
+  button.surge { background: #ea580c; border-color: #fb923c; width: 100%; padding: 11px; font-size: 14px; margin-top: 8px; }
+  button.surge:hover { background: #c2410c; }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; line-height: 1.55; }
+  .warn { border-left-color: #ef4444; background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .ok   { border-left-color: #22c55e; background: rgba(34,197,94,0.10); color: #86efac; }
+  canvas { display: block; width: 100%; background: #0f172a; border-radius: 8px; border: 1px solid #334155; }
+</style>
+</head>
+<body>
+<h1>Bài 4: Tụ điện &amp; Cuộn cảm — Bí mật chống sụt áp cho Robot Dog</h1>
+<p class="sub">Thử bấm "Giật dòng 12 Servo" để xem Tụ điện 2200µF cứu mạch khỏi sụt áp như thế nào</p>
+
+<div class="grid">
+  <div class="card">
+    <b>1. Chọn Tụ lọc gắn vào chân V+ (6.0V) của PCA9685:</b>
+    <div class="btns" style="margin-top:8px">
+      <button onclick="setCap(0, this)" class="active">Không gắn tụ (0 µF)</button>
+      <button onclick="setCap(100, this)">Tụ nhỏ (100 µF)</button>
+      <button onclick="setCap(2200, this)">Tụ lớn (2200 µF / 16V)</button>
+    </div>
+
+    <canvas id="scope" width="500" height="260"></canvas>
+
+    <button class="surge" onclick="triggerSurge()">⚡ Bấm: 12 Servo khởi động cùng lúc (Giật dòng 15A)</button>
+
+    <div id="status" class="box" style="margin-top:12px">
+      Điện áp hiện tại ổn định ở <b>6.00 V</b>. Hãy thử bấm nút cam ở trên!
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="box">
+      <b>1. Tụ điện (Capacitor — ký hiệu <code>C</code>, đơn vị <code>µF</code>, <code>nF</code>):</b><br/>
+      • <b>Hình dung:</b> Giống một <b>Bình nước dự trữ / Pin sạc siêu nhanh</b>.<br/>
+      • <b>Đặc tính vàng:</b> <b>Chống thay đổi ĐỘT NGỘT về ĐIỆN ÁP</b>. Khi nguồn chính 6V vừa bị servo giật sụt xuống, tụ lập tức xả điện bù vào trong vài mili-giây!<br/>
+      • <b>2 loại hay gặp nhất:</b><br/>
+        &nbsp;&nbsp;- <b>Tụ hóa (hình trụ, có cực <code>+ / -</code>):</b> Dung lượng lớn (<code>470µF – 2200µF</code>), chuyên chống sụt áp nguồn (như trên mạch PCA9685). <i>Lưu ý: Vôn ghi trên vỏ (16V) phải lớn hơn áp mạch (6V), và không được cắm ngược cực!</i><br/>
+        &nbsp;&nbsp;- <b>Tụ gốm (nhỏ xíu, không phân cực):</b> Dung lượng nhỏ (<code>100nF = 0.1µF</code>), phản ứng siêu nhanh để khử nhiễu cao tần sát chân chip ESP32.
+    </div>
+
+    <div class="box" style="border-left-color:#f97316">
+      <b>2. Cuộn cảm (Inductor — ký hiệu <code>L</code>, đơn vị <code>µH</code>, <code>mH</code>):</b><br/>
+      • <b>Hình dung:</b> Là một cuộn dây đồng quấn quanh lõi từ — giống một <b>Bánh đà nặng có quán tính</b>.<br/>
+      • <b>Đặc tính vàng:</b> <b>Chống thay đổi ĐỘT NGỘT về DÒNG ĐIỆN</b>.<br/>
+      • <b>Bạn đã thấy nó ở đâu?</b> Chính là cục tròn/vuông màu đen to nhất trên mạch hạ áp <b>LM2596</b> và <b>Buck 300W 20A</b> của bạn! Nó tích năng lượng từ trường rồi nhả ra đều đặn để hạ áp từ 12.6V xuống 5V/6V với hiệu suất cao (~90%) mà ít nóng.
+    </div>
+
+    <div class="box" style="border-left-color:#a855f7">
+      <b>Kiểm tra nhanh:</b><br/>
+      Tại sao trên thanh nguồn <code>V+</code> của PCA9685 ta gắn tụ <code>2200µF / 16V</code> mà không dùng tụ <code>2200µF / 6.3V</code>?<br/>
+      <div style="margin-top:6px">
+        <button onclick="ans(true)">Vì mạch chạy 6.0V–6.5V, cần tụ chịu áp dư (16V) để không nổ tụ</button>
+        <button onclick="ans(false)">Vì tụ 16V tự tăng điện áp mạch lên thành 16V</button>
+      </div>
+      <div id="qres" style="margin-top:6px;font-weight:700;font-size:12px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('scope');
+const ctx = canvas.getContext('2d');
+let capUf = 0;
+let history = new Array(120).fill(6.0);
+let surgeTimer = 0;
+let vNow = 6.0;
+
+function setCap(c, btn) {
+  capUf = c;
+  document.querySelectorAll('.btns button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function triggerSurge() {
+  surgeTimer = 18; // ~18 frames of heavy load
+}
+
+function stepScope() {
+  if (surgeTimer > 0) {
+    surgeTimer--;
+    // Voltage drop depends on capacitor size
+    let targetDrop = capUf === 0 ? 3.7 : (capUf === 100 ? 4.6 : 5.72);
+    let rate = capUf === 0 ? 0.6 : (capUf === 100 ? 0.3 : 0.12);
+    vNow += (targetDrop - vNow) * rate;
+  } else {
+    vNow += (6.0 - vNow) * 0.18;
+  }
+
+  history.push(vNow);
+  if (history.length > 120) history.shift();
+
+  // Update status box on min voltage
+  const minV = Math.min(...history.slice(-25));
+  const st = document.getElementById('status');
+  if (minV < 4.8) {
+    st.className = 'box warn';
+    st.innerHTML = `<b>SỤT ÁP NGHIÊM TRỌNG (tụt xuống ${minV.toFixed(2)} V)!</b> Không đủ tụ bù dòng → Servo giật mạnh hoặc sập nguồn! Hãy chọn tụ <b>2200 µF</b> và bấm lại.`;
+  } else if (minV < 5.9) {
+    st.className = 'box ok';
+    st.innerHTML = `<b>TỤ 2200µF ĐÃ CỨU MẠCH!</b> Áp chỉ gợn nhẹ xuống <b>${minV.toFixed(2)} V</b> rồi hồi ngay về 6.0V — Servo chạy cực kỳ êm!`;
+  } else {
+    st.className = 'box';
+    st.innerHTML = `Điện áp ổn định: <b>${vNow.toFixed(2)} V</b>. Hãy bấm nút cam để giả lập 12 servo kéo dòng!`;
+  }
+
+  // Draw oscilloscope
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Grid & reference lines (6.0V and 4.8V danger threshold)
+  const yOf = v => canvas.height - ((v - 3.0) / 3.8) * (canvas.height - 20) - 10;
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  [3.5, 4.5, 5.0, 6.0].forEach(v => {
+    const y = yOf(v);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.font = '11px Consolas';
+    ctx.fillText(v.toFixed(1) + 'V', 6, y - 4);
+  });
+
+  // Danger line at 4.8V
+  ctx.strokeStyle = 'rgba(239,68,68,0.6)';
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(0, yOf(4.8)); ctx.lineTo(canvas.width, yOf(4.8)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#f87171';
+  ctx.fillText('Ngưỡng sập/giật servo (4.8V)', 160, yOf(4.8) - 5);
+
+  // Waveform
+  ctx.strokeStyle = minV < 4.8 ? '#ef4444' : '#22c55e';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i < history.length; i++) {
+    const x = (i / (history.length - 1)) * canvas.width;
+    const y = yOf(history[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  requestAnimationFrame(stepScope);
+}
+
+function ans(ok) {
+  const el = document.getElementById('qres');
+  el.style.color = ok ? '#4ade80' : '#f87171';
+  el.textContent = ok ? '✓ Chuẩn xác! Điện áp ghi trên vỏ tụ là mức chịu đựng tối đa, luôn phải chọn dư ra (ví dụ mạch 6V dùng tụ 16V).' : '✗ Sai rồi! Tụ chỉ trữ áp bằng đúng nguồn cấp vào chứ không tự tăng áp lên 16V được.';
+}
+
+stepScope();
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 3: Điện trở Nối tiếp, Song song & Cầu phân áp</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 480px 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
+  .slider-row input { flex: 1; }
+  .val { width: 85px; text-align: right; font-family: Consolas, monospace; color: #38bdf8; font-weight: 700; }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-top: 10px; font-size: 13px; line-height: 1.55; }
+  .warn { border-left-color: #ef4444; background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .ok   { border-left-color: #22c55e; background: rgba(34,197,94,0.10); color: #86efac; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .m { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; text-align: center; }
+  .m .lbl { font-size: 11px; color: #94a3b8; }
+  .m .num { font-size: 22px; font-weight: 700; font-family: Consolas, monospace; margin-top: 2px; }
+  button.qbtn { background: #334155; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; margin: 6px 6px 0 0; }
+  button.qbtn:hover { background: #0284c7; }
+  svg { display: block; margin: 0 auto; background: #0f172a; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Bài 3: Mắc Nối tiếp / Song song &amp; Cầu phân áp (Đo Pin 3S cho ESP32)</h1>
+<p class="sub">Ứng dụng thực tế: Làm sao chân ESP32-S3 (tối đa 3.3V) đo được Pin 3S (12.6V) mà không bị cháy?</p>
+
+<div class="grid">
+  <div class="card">
+    <svg width="440" height="360" viewBox="0 0 440 360">
+      <!-- Vin top -->
+      <line x1="150" y1="55" x2="150" y2="30" stroke="#ef4444" stroke-width="3"/>
+      <line x1="130" y1="30" x2="170" y2="30" stroke="#ef4444" stroke-width="3"/>
+      <text id="svg_vin" x="150" y="20" fill="#ef4444" font-size="13" font-weight="700" text-anchor="middle">+12.6V (Pin 3S)</text>
+
+      <!-- R1 vertical -->
+      <line x1="150" y1="55" x2="150" y2="80" stroke="#cbd5e1" stroke-width="2.5"/>
+      <rect x="132" y="80" width="36" height="68" rx="4" fill="#1e293b" stroke="#f97316" stroke-width="2.5"/>
+      <text x="150" y="110" fill="#fdba74" font-size="12" font-weight="700" text-anchor="middle">R1</text>
+      <text id="svg_r1" x="150" y="128" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">100 kΩ</text>
+      <line x1="150" y1="148" x2="150" y2="180" stroke="#cbd5e1" stroke-width="2.5"/>
+
+      <!-- Junction Vout -> ESP32 GPIO 1 -->
+      <circle cx="150" cy="180" r="6" fill="#22c55e"/>
+      <line x1="150" y1="180" x2="275" y2="180" stroke="#22c55e" stroke-width="2.5"/>
+      <rect x="275" y="150" width="135" height="60" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <text x="342" y="174" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">ESP32-S3 (GPIO 1)</text>
+      <text id="svg_vout" x="342" y="195" fill="#4ade80" font-size="13" font-weight="700" text-anchor="middle">Vout = 2.68V</text>
+      <text x="215" y="170" fill="#86efac" font-size="11" text-anchor="middle">V_out (chia áp)</text>
+
+      <!-- R2 vertical -->
+      <line x1="150" y1="180" x2="150" y2="210" stroke="#cbd5e1" stroke-width="2.5"/>
+      <rect x="132" y="210" width="36" height="68" rx="4" fill="#1e293b" stroke="#a855f7" stroke-width="2.5"/>
+      <text x="150" y="240" fill="#e9d5ff" font-size="12" font-weight="700" text-anchor="middle">R2</text>
+      <text id="svg_r2" x="150" y="258" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">27 kΩ</text>
+      <line x1="150" y1="278" x2="150" y2="310" stroke="#cbd5e1" stroke-width="2.5"/>
+
+      <!-- GND -->
+      <line x1="130" y1="310" x2="170" y2="310" stroke="#64748b" stroke-width="3"/>
+      <line x1="137" y1="318" x2="163" y2="318" stroke="#64748b" stroke-width="3"/>
+      <line x1="144" y1="326" x2="156" y2="326" stroke="#64748b" stroke-width="3"/>
+      <text x="150" y="346" fill="#94a3b8" font-size="11" text-anchor="middle">GND (0V)</text>
+    </svg>
+
+    <div class="slider-row">
+      <span>Điện áp vào (<b>Vin</b>):</span>
+      <input type="range" id="svin" min="3.3" max="15.0" step="0.1" value="12.6" oninput="calc()">
+      <span class="val" id="vvin">12.6 V</span>
+    </div>
+    <div class="slider-row">
+      <span>Trở trên (<b>R1</b>):</span>
+      <input type="range" id="sr1" min="10" max="200" step="1" value="100" oninput="calc()">
+      <span class="val" id="vr1">100 kΩ</span>
+    </div>
+    <div class="slider-row">
+      <span>Trở dưới (<b>R2</b>):</span>
+      <input type="range" id="sr2" min="5" max="100" step="1" value="27" oninput="calc()">
+      <span class="val" id="vr2">27 kΩ</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="metrics">
+      <div class="m">
+        <div class="lbl">ĐIỆN ÁP RA (Vout vào GPIO 1)</div>
+        <div class="num" id="out_v" style="color:#4ade80">2.68 V</div>
+      </div>
+      <div class="m">
+        <div class="lbl">TỔNG TRỞ NỐI TIẾP (R1 + R2)</div>
+        <div class="num" id="out_rt" style="color:#38bdf8">127 kΩ</div>
+      </div>
+    </div>
+
+    <div id="live_box" class="box" style="border-left-color:#facc15"></div>
+    <div id="safe_box" class="box ok"></div>
+
+    <div class="box">
+      <b>Phân biệt Mắc Nối tiếp vs Mắc Song song:</b><br/>
+      • <b>Nối tiếp (như R1 &amp; R2 trên hình):</b> Tổng trở cộng lại <code>R_tổng = R1 + R2</code>. Dòng đi qua 2 con bằng nhau, nhưng <b>điện áp bị chia ra</b> theo tỉ lệ điện trở → gọi là <b>Cầu phân áp</b>!<br/>
+      • <b>Song song (2 con bắt chung 2 đầu):</b> Mở thêm đường cho dòng chạy nên tổng trở <b>giảm xuống</b>: <code>1/R_tổng = 1/R1 + 1/R2</code>. Mẹo nhớ nhanh: 2 con trở <code>10kΩ</code> mắc song song → còn <code>5kΩ</code> (và chịu nhiệt gấp đôi!).
+    </div>
+
+    <div class="box" style="border-left-color:#a855f7">
+      <b>Kiểm tra nhanh (Thử chỉnh thanh trượt bên trái để trả lời):</b><br/>
+      1. Nếu thay <code>R1 = 10 kΩ</code>, <code>R2 = 10 kΩ</code> (2 con bằng nhau) với <code>Vin = 12.6 V</code>, điện áp ra <code>Vout</code> bằng bao nhiêu?
+      <div>
+        <button class="qbtn" onclick="q(1, true)">6.3 V (Chia đôi — Cháy ESP32!)</button>
+        <button class="qbtn" onclick="q(1, false)">12.6 V (Giữ nguyên)</button>
+      </div>
+      <div id="qr1" style="margin-top:6px;font-weight:700;font-size:12px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function calc() {
+  const vin = parseFloat(document.getElementById('svin').value);
+  const r1  = parseFloat(document.getElementById('sr1').value);
+  const r2  = parseFloat(document.getElementById('sr2').value);
+
+  document.getElementById('vvin').textContent = vin.toFixed(1) + ' V';
+  document.getElementById('vr1').textContent  = r1 + ' kΩ';
+  document.getElementById('vr2').textContent  = r2 + ' kΩ';
+
+  document.getElementById('svg_vin').textContent = `+${vin.toFixed(1)}V (Pin)`;
+  document.getElementById('svg_r1').textContent  = r1 + ' kΩ';
+  document.getElementById('svg_r2').textContent  = r2 + ' kΩ';
+
+  const rtot = r1 + r2;
+  const vout = vin * (r2 / rtot);
+  const i_ua = (vin / rtot) * 1000.0; // mA * 1000? V / kOhm = mA -> *1000 = uA
+
+  document.getElementById('out_v').textContent  = vout.toFixed(2) + ' V';
+  document.getElementById('out_rt').textContent = rtot + ' kΩ';
+  document.getElementById('svg_vout').textContent = `Vout = ${vout.toFixed(2)}V`;
+
+  document.getElementById('live_box').innerHTML =
+    `<b>Công thức Cầu phân áp tại thời điểm hiện tại:</b><br/>` +
+    `<code>Vout = Vin × R2 / (R1 + R2) = ${vin.toFixed(1)} × ${r2} / (${r1} + ${r2}) = <b>${vout.toFixed(2)} V</b></code><br/>` +
+    `Dòng rò qua cầu phân áp: <code>I = ${vin.toFixed(1)}V / ${rtot}kΩ = ${(vin/rtot*1000).toFixed(1)} µA</code> (rất nhỏ, không hao pin!).`;
+
+  const sb = document.getElementById('safe_box');
+  const outV = document.getElementById('out_v');
+  const svgV = document.getElementById('svg_vout');
+  if (vout > 3.3) {
+    sb.className = 'box warn';
+    sb.innerHTML = `<b>NGUY HIỂM CHÁY CHÂN ESP32-S3!</b> Điện áp <code>${vout.toFixed(2)}V</code> vượt quá ngưỡng <b>3.3V</b> của GPIO 1. Hãy <b>tăng R1</b> hoặc <b>giảm R2</b>!`;
+    outV.style.color = '#ef4444';
+    svgV.setAttribute('fill', '#ef4444');
+  } else {
+    sb.className = 'box ok';
+    sb.innerHTML = `<b>AN TOÀN CHO ESP32-S3!</b> <code>${vout.toFixed(2)}V &le; 3.3V</code>. Chính xác như mạch đo Pin 3S (<code>100kΩ / 27kΩ</code>) trong Robot Dog của bạn!`;
+    outV.style.color = '#4ade80';
+    svgV.setAttribute('fill', '#4ade80');
+  }
+}
+
+function q(id, ok) {
+  const el = document.getElementById('qr' + id);
+  el.style.color = ok ? '#4ade80' : '#f87171';
+  el.textContent = ok ? '✓ Chuẩn luôn! 2 trở bằng nhau thì chia đôi điện áp (12.6V → 6.3V).' : '✗ Thử kéo R1=10, R2=10 trên thanh trượt xem sao nhé!';
+}
+calc();
+</script>
+</body>
+</html>
