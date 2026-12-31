@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 12: Thiết kế PCB — Độ rộng đường đồng & Phủ Mass (GND)</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 500px 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
+  .slider-row input { flex: 1; }
+  .val { width: 80px; text-align: right; font-family: Consolas, monospace; color: #38bdf8; font-weight: 700; }
+  .btns { display: flex; gap: 8px; margin: 8px 0 12px; }
+  button { background: #334155; color: #fff; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  button:hover, button.active { background: #0284c7; border-color: #38bdf8; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .m { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; text-align: center; }
+  .m .lbl { font-size: 11px; color: #94a3b8; }
+  .m .num { font-size: 22px; font-weight: 700; font-family: Consolas, monospace; margin-top: 2px; }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; line-height: 1.55; }
+  .warn { border-left-color: #ef4444; background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .ok   { border-left-color: #22c55e; background: rgba(34,197,94,0.10); color: #86efac; }
+  svg { display: block; margin: 0 auto; background: #064e3b; border-radius: 8px; border: 2px solid #047857; }
+</style>
+</head>
+<body>
+<h1>Bài 12 (Bài cuối): Thiết kế PCB — Độ rộng đường đồng &amp; Phủ Mass (`GND Plane`)</h1>
+<p class="sub">Tính chuẩn độ rộng đường mạch đồng (IPC-2221) để mạch nguồn Robot Dog không bị cháy đứt khi kéo tải lớn</p>
+
+<div class="grid">
+  <div class="card">
+    <b>1. Chọn độ dày lớp đồng PCB:</b>
+    <div class="btns">
+      <button onclick="setOz(1, this)" class="active">1 oz (35 µm — Phổ thông giá rẻ)</button>
+      <button onclick="setOz(2, this)">2 oz (70 µm — Mạch công suất)</button>
+    </div>
+
+    <div class="slider-row">
+      <span>Dòng điện chạy qua đường mạch (<b>I</b>):</span>
+      <input type="range" id="si" min="0.2" max="15.0" step="0.2" value="2.0" oninput="calc()">
+      <span class="val" id="vi">2.0 A</span>
+    </div>
+
+    <div class="metrics">
+      <div class="m">
+        <div class="lbl">ĐỘ RỘNG TỐI THIỂU (mm)</div>
+        <div class="num" id="out_mm" style="color:#4ade80">0.78 mm</div>
+      </div>
+      <div class="m">
+        <div class="lbl">ĐƠN VỊ MẠCH IN (mil)</div>
+        <div class="num" id="out_mil" style="color:#38bdf8">31 mil</div>
+      </div>
+    </div>
+
+    <!-- Visual comparison of trace width on green PCB -->
+    <svg width="460" height="145" viewBox="0 0 460 145">
+      <text x="15" y="25" fill="#a7f3d0" font-size="11" font-weight="700">So sánh trực quan trên tấm PCB xanh (tỉ lệ phóng đại):</text>
+      <!-- Signal trace 0.25mm -->
+      <line x1="30" y1="55" x2="430" y2="55" stroke="#fbbf24" stroke-width="2"/>
+      <text x="30" y="46" fill="#fde68a" font-size="11">Đường tín hiệu I2C/GPIO chuẩn: 0.25 mm (~10 mil)</text>
+      <!-- Calculated power trace -->
+      <line id="pwr_trace" x1="30" y1="105" x2="430" y2="105" stroke="#f97316" stroke-width="6"/>
+      <text id="pwr_lbl" x="30" y="88" fill="#fdba74" font-size="11" font-weight="700">Đường nguồn của bạn: 0.78 mm</text>
+    </svg>
+
+    <div id="pcb_msg" class="box ok" style="margin-top:10px;margin-bottom:0"></div>
+  </div>
+
+  <div class="card">
+    <div class="box">
+      <b>1. Tại sao không được dùng chung 1 nét mảnh `0.25 mm` cho cả mạch?</b><br/>
+      • Đường đồng trên PCB rất mỏng (chỉ <code>0.035 mm</code>!). Nếu cho dòng <code>10A</code> chạy qua đường mảnh `0.25 mm`, nó sẽ nóng đỏ như dây tóc bóng đèn và <b>nổ đứt mạch đồng</b>.<br/>
+      • <b>Quy tắc vẽ:</b> Đường tín hiệu (<code>SDA, SCL, PWM</code>) vẽ <b><code>0.25 mm</code></b>; Đường nguồn <code>5V/3.3V</code> cho chip vẽ <b><code>0.8 – 1.5 mm</code></b>; Đường nguồn <code>12V/6V</code> cho Servo vẽ <b><code>3 – 6+ mm</code></b>!
+    </div>
+
+    <div class="box" style="border-left-color:#22c55e">
+      <b>2. Bí kíp đi mạch của kỹ sư PCB:</b><br/>
+      • <b>Phủ Mass (`GND Plane`):</b> Thay vì kéo từng sợi dây `GND` nhỏ, ta phủ kín toàn bộ khoảng trống của mạch bằng đồng nối `GND` → giảm nhiễu cực tốt, tản nhiệt và ít phải nối dây!<br/>
+      • <b>Góc `45°` (tránh góc vuông `90°`):</b> Luôn bẻ góc `45°` cho đẹp và bền đường mạch.<br/>
+      • <b>Tăng tải cho mạch công suất (&gt; 10A):</b> Bỏ lớp sơn xanh (Solder Mask) trên đường nguồn to rồi <b>tráng thêm 1 lớp thiếc hàn dày</b> (hoặc hàn kèm dây đồng) để chịu được <code>20A–30A</code>!
+    </div>
+
+    <div class="box" style="border-left-color:#a855f7;margin-bottom:0">
+      <b>Chúc mừng bạn đã hoàn thành trọn bộ 12 Bài học Mạch điện &amp; Schematic!</b><br/>
+      Từ giờ bạn đã đủ nền tảng để đọc hiểu mọi Schematic, chọn linh kiện nguồn/MOSFET/tụ/diode an toàn và bắt đầu tự vẽ mạch trên <b>KiCad</b> hoặc <b>Fusion Electronics</b>.
+    </div>
+  </div>
+</div>
+
+<script>
+let oz = 1;
+
+function setOz(val, btn) {
+  oz = val;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  calc();
+}
+
+function calc() {
+  const I = parseFloat(document.getElementById('si').value);
+  document.getElementById('vi').textContent = I.toFixed(1) + ' A';
+
+  // IPC-2221 external trace formula for dT = 10C:
+  // Area (mil^2) = (I / (0.048 * 10^0.44))^(1/0.725)
+  const k = 0.048 * Math.pow(10, 0.44);
+  const areaMil2 = Math.pow(I / k, 1.0 / 0.725);
+  const thicknessMil = oz * 1.378; // 1 oz = 1.378 mil (35 um)
+  const widthMil = Math.max(8, areaMil2 / thicknessMil);
+  const widthMm  = widthMil * 0.0254;
+
+  document.getElementById('out_mm').textContent  = widthMm.toFixed(2) + ' mm';
+  document.getElementById('out_mil').textContent = Math.round(widthMil) + ' mil';
+
+  const px = Math.min(34, Math.max(2, widthMm * 7.5));
+  document.getElementById('pwr_trace').setAttribute('stroke-width', px.toFixed(1));
+  document.getElementById('pwr_lbl').textContent = `Đường nguồn của bạn (${I.toFixed(1)}A): ${widthMm.toFixed(2)} mm (${Math.round(widthMil)} mil)`;
+
+  const msg = document.getElementById('pcb_msg');
+  if (widthMm > 4.0) {
+    msg.className = 'box warn';
+    msg.innerHTML = `<b>Dòng lớn (${I.toFixed(1)} A)!</b> Đường đồng cần rộng tới <b>${widthMm.toFixed(2)} mm</b>. Mẹo: hãy dùng đồng <b>2 oz</b>, hoặc vẽ vùng đồng (Polygon Pour) + cạo sơn phủ tráng thêm thiếc hàn!`;
+  } else {
+    msg.className = 'box ok';
+    msg.innerHTML = `Với dòng <b>${I.toFixed(1)} A</b> (đồng ${oz} oz), vẽ đường mạch rộng tối thiểu <b>${widthMm.toFixed(2)} mm</b> sẽ đảm bảo mạch mát (tăng nhiệt &le; 10°C).`;
+  }
+}
+
+calc();
+</script>
+</body>
+</html>
