@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 8: Pin Lithium (3S), Dòng xả (C-rating) & Mạch BMS</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 500px 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 12px; }
+  button { background: #334155; color: #fff; border: 1px solid #475569; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  button:hover, button.active { background: #0284c7; border-color: #38bdf8; }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
+  .slider-row input { flex: 1; }
+  .val { width: 85px; text-align: right; font-family: Consolas, monospace; color: #38bdf8; font-weight: 700; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .m { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; text-align: center; }
+  .m .lbl { font-size: 11px; color: #94a3b8; }
+  .m .num { font-size: 20px; font-weight: 700; font-family: Consolas, monospace; margin-top: 2px; }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; line-height: 1.55; }
+  .warn { border-left-color: #ef4444; background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .ok   { border-left-color: #22c55e; background: rgba(34,197,94,0.10); color: #86efac; }
+</style>
+</head>
+<body>
+<h1>Bài 8: Pin Lithium (1S–4S), Dòng xả (C-rating) &amp; Mạch bảo vệ BMS</h1>
+<p class="sub">Tính toán chọn đúng Pin &amp; BMS để không bị sụt áp, nóng pin hoặc cháy mạch khi chạy Robot</p>
+
+<div class="grid">
+  <div class="card">
+    <b>1. Chọn cấu hình Pin (Số cell nối tiếp `S`):</b>
+    <div class="btns">
+      <button onclick="setS(1, this)">1S (3.7V)</button>
+      <button onclick="setS(2, this)">2S (7.4V)</button>
+      <button onclick="setS(3, this)" class="active">3S (11.1V — Robot Dog)</button>
+      <button onclick="setS(4, this)">4S (14.8V)</button>
+    </div>
+
+    <div class="slider-row">
+      <span>Dung lượng (<b>mAh</b>):</span>
+      <input type="range" id="smah" min="1500" max="5000" step="100" value="2500" oninput="calc()">
+      <span class="val" id="vmah">2500 mAh</span>
+    </div>
+    <div class="slider-row">
+      <span>Hệ số xả (<b>C-rating</b>):</span>
+      <input type="range" id="sc" min="2" max="25" step="1" value="10" oninput="calc()">
+      <span class="val" id="vc">10 C</span>
+    </div>
+    <div class="slider-row">
+      <span>Điện áp 1 cell hiện tại:</span>
+      <input type="range" id="svcell" min="2.7" max="4.2" step="0.05" value="4.2" oninput="calc()">
+      <span class="val" id="vvcell">4.20 V</span>
+    </div>
+    <div class="slider-row">
+      <span>Dòng Robot đang hút:</span>
+      <input type="range" id="sload" min="1" max="30" step="1" value="12" oninput="calc()">
+      <span class="val" id="vload">12 A</span>
+    </div>
+
+    <div class="metrics">
+      <div class="m">
+        <div class="lbl">ĐIỆN ÁP TỔNG PACK PIN</div>
+        <div class="num" id="out_v" style="color:#38bdf8">12.60 V</div>
+      </div>
+      <div class="m">
+        <div class="lbl">XẢ TỐI ĐA (Ah × C)</div>
+        <div class="num" id="out_imax" style="color:#4ade80">25.0 A</div>
+      </div>
+    </div>
+
+    <div id="status_box" class="box ok"></div>
+    <div id="bms_box" class="box" style="border-left-color:#eab308"></div>
+  </div>
+
+  <div class="card">
+    <div class="box">
+      <b>1. Hiểu đúng `1S / 2S / 3S` và `mAh` vs `C-rating`:</b><br/>
+      • <b>`S` (Series — Nối tiếp):</b> Cộng điện áp! 1 cell Lithium đầy là <code>4.2V</code>, danh định <code>3.7V</code>, cạn là <code>3.0V</code>. Ghép <b>3 cell nối tiếp (3S)</b> → <code>12.6V</code> (đầy), <code>11.1V</code> (danh định), <code>9.0V</code> (cạn).<br/>
+      • <b>`mAh` (Dung lượng):</b> Giống độ to của bình xăng (`2500 mAh = 2.5 Ah`).<br/>
+      • <b>`C-rating` (Tốc độ xả):</b> Cho biết pin xả nhanh tới mức nào: <code>Dòng tối đa = Dung lượng (Ah) × C</code>.<br/>
+        &nbsp;&nbsp;- Pin tháo từ laptop cũ thường chỉ xả <code>2C</code> (<code>2.5 × 2 = 5A</code>) → lắp vào Robot Dog 12 servo (hút `12–18A`) là <b>sập nguồn ngay!</b><br/>
+        &nbsp;&nbsp;- Pin xả cao (`10C–15C`, như Sony VTC5 / Samsung 25R) xả được `25A–35A` vô tư!
+    </div>
+
+    <div class="box" style="border-left-color:#a855f7">
+      <b>2. Mạch bảo vệ BMS 3S (Battery Management System) làm gì?</b><br/>
+      • <b>Chống sạc quá áp (&gt; 4.25V/cell):</b> Tự ngắt để không phồng/nổ pin.<br/>
+      • <b>Chống xả kiệt (&lt; 2.8V–3.0V/cell):</b> Tự ngắt để pin không bị "chết hẳn" không sạc lại được.<br/>
+      • <b>Chống chập mạch &amp; Cân bằng cell:</b> Hàn đúng 4 điểm trên mạch BMS 3S: <code>0V (B-)</code> → <code>4.2V (B1)</code> → <code>8.4V (B2)</code> → <code>12.6V (B+)</code>.<br/>
+      • <i>Lưu ý:</i> Chọn BMS 3S có dòng chịu tải <b>&ge; 25A – 30A</b> (nếu mua loại 10A thì khi 12 servo đứng dậy cùng lúc BMS sẽ tưởng quá dòng và tự ngắt!).
+    </div>
+
+    <div class="box" style="border-left-color:#22c55e">
+      <b>Kiểm tra nhanh:</b><br/>
+      Bạn có 1 viên pin <code>3S 2000mAh 15C</code>. Dòng xả tối đa cho phép của pin này là bao nhiêu Ampe?<br/>
+      <div class="btns" style="margin-bottom:4px">
+        <button onclick="ans(true)">30 A (vì 2.0 Ah × 15C = 30 A)</button>
+        <button onclick="ans(false)">15 A (lấy đúng số C)</button>
+      </div>
+      <div id="qres" style="font-weight:700;font-size:12px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cellsS = 3;
+
+function setS(s, btn) {
+  cellsS = s;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  calc();
+}
+
+function calc() {
+  const mah   = parseFloat(document.getElementById('smah').value);
+  const c     = parseFloat(document.getElementById('sc').value);
+  const vcell = parseFloat(document.getElementById('svcell').value);
+  const load  = parseFloat(document.getElementById('sload').value);
+
+  document.getElementById('vmah').textContent   = mah + ' mAh';
+  document.getElementById('vc').textContent     = c + ' C';
+  document.getElementById('vvcell').textContent = vcell.toFixed(2) + ' V';
+  document.getElementById('vload').textContent  = load + ' A';
+
+  const vPack = cellsS * vcell;
+  const ah    = mah / 1000.0;
+  const iMax  = ah * c;
+  const mins  = (ah / load) * 60.0;
+
+  document.getElementById('out_v').textContent    = vPack.toFixed(2) + ' V';
+  document.getElementById('out_imax').textContent = iMax.toFixed(1) + ' A';
+
+  const sb = document.getElementById('status_box');
+  if (load > iMax) {
+    sb.className = 'box warn';
+    sb.innerHTML = `<b>QUÁ TẢI PIN!</b> Robot đang hút <b>${load} A</b> nhưng pin chỉ xả tối đa <b>${iMax.toFixed(1)} A</b> (${ah.toFixed(1)}Ah × ${c}C) → Pin sẽ <b>rất nóng và sụt áp sập nguồn</b>! Hãy tăng <code>C-rating</code> hoặc ghép song song thêm cell.`;
+  } else {
+    sb.className = 'box ok';
+    sb.innerHTML = `<b>ĐỦ TẢI!</b> Pin xả được tới <b>${iMax.toFixed(1)} A</b> (dư sức cho mức tải ${load} A). Thời gian chạy liên tục ở dòng ${load}A ước tính ~<b>${mins.toFixed(0)} phút</b>.`;
+  }
+
+  const bb = document.getElementById('bms_box');
+  if (vcell <= 2.95) {
+    bb.className = 'box warn';
+    bb.innerHTML = `<b>BMS NGẮT BẢO VỆ!</b> Điện áp 1 cell tụt xuống <b>${vcell.toFixed(2)} V</b> (Pack ${vPack.toFixed(2)}V). Phải sạc lại ngay, không được xả sâu hơn nữa!`;
+  } else {
+    bb.className = 'box';
+    bb.innerHTML = `<b>Trạng thái Cell (${vcell.toFixed(2)} V):</b> ${vcell >= 4.1 ? 'Pin đang đầy' : (vcell >= 3.6 ? 'Mức sử dụng tốt' : 'Pin sắp cạn — chuẩn bị sạc')}. Với tải ${load}A, nhớ chọn BMS ${cellsS}S loại <b>&ge; ${Math.max(20, load + 10)} A</b>.`;
+  }
+}
+
+function ans(ok) {
+  const el = document.getElementById('qres');
+  el.style.color = ok ? '#4ade80' : '#f87171';
+  el.textContent = ok ? '✓ Chuẩn xác! Đổi 2000mAh = 2.0Ah, rồi nhân 15C = 30A.' : '✗ Nhớ công thức: I_max = Dung_lượng(Ah) × C = 2.0 × 15 = 30A nhé!';
+}
+
+calc();
+</script>
+</body>
+</html>
