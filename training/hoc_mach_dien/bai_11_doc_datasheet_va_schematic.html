@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 11: Cách đọc Datasheet & Thiết kế Schematic chuẩn kỹ sư</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 500px 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 12px; }
+  button { background: #334155; color: #fff; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  button:hover, button.active { background: #0284c7; border-color: #38bdf8; }
+  .chk { display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 13px; border: 1px solid #334155; }
+  .chk input { transform: scale(1.2); }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; line-height: 1.55; }
+  .warn { border-left-color: #ef4444; background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .ok   { border-left-color: #22c55e; background: rgba(34,197,94,0.10); color: #86efac; }
+</style>
+</head>
+<body>
+<h1>Bài 11: Cách đọc Datasheet &amp; 4 Quy tắc vẽ Schematic chuẩn kỹ sư</h1>
+<p class="sub">Bí quyết đọc nhanh tài liệu linh kiện tiếng Anh (500 trang chỉ cần xem 4 mục) &amp; kiểm tra lỗi Schematic</p>
+
+<div class="grid">
+  <div class="card">
+    <h3 style="margin-top:0;color:#38bdf8">1. Bốn mục "Vàng" trong mọi Datasheet</h3>
+    <div class="btns">
+      <button onclick="showDS('max', this)" class="active">1. Absolute Max Ratings</button>
+      <button onclick="showDS('pin', this)">2. Pinout &amp; Strapping</button>
+      <button onclick="showDS('app', this)">3. Typical Application</button>
+      <button onclick="showDS('elec', this)">4. Electrical Specs</button>
+    </div>
+    <div id="ds_box" class="box"></div>
+
+    <div class="box" style="border-left-color:#a855f7;margin-bottom:0">
+      <b>Mẹo thực tế:</b> Khi mua một con IC lạ (ví dụ cảm biến mới), bạn chỉ cần lên Google gõ: <code>"Tên_IC datasheet pdf"</code> rồi bấm <code>Ctrl + F</code> tìm đúng 4 từ khóa trên là thiết kế được mạch mà không cần đọc hết hàng trăm trang!
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;color:#38bdf8">2. Thử nghiệm: Checklist 4 món bắt buộc trên Schematic Vi điều khiển</h3>
+    <p style="font-size:12px;color:#94a3b8;margin-top:0">Thử tích / bỏ tích từng món để xem điều gì xảy ra nếu bạn quên vẽ nó vào Schematic:</p>
+
+    <label class="chk"><input type="checkbox" id="c_dec" checked onchange="evalSch()"> <span><b>1. Tụ lọc <code>100nF</code> (Decoupling Cap)</b> đặt sát chân nguồn IC</span></label>
+    <label class="chk"><input type="checkbox" id="c_en" checked onchange="evalSch()"> <span><b>2. Mạch RC Reset (<code>10kΩ + 1µF</code>)</b> ở chân <code>EN/RESET</code></span></label>
+    <label class="chk"><input type="checkbox" id="c_psram" checked onchange="evalSch()"> <span><b>3. Chừa trống chân Flash/PSRAM</b> (<code>GPIO 26–37</code> trên ESP32-S3)</span></label>
+    <label class="chk"><input type="checkbox" id="c_gnd" checked onchange="evalSch()"> <span><b>4. Nối chung Mass (<code>GND</code>)</b> &amp; dùng <code>Net Label</code> rõ ràng</span></label>
+
+    <div id="sch_res" class="box ok" style="margin-top:12px;margin-bottom:0"></div>
+  </div>
+</div>
+
+<script>
+const DS = {
+  max: `<b>Absolute Maximum Ratings (Giới hạn sống còn — Vượt là CHÁY!):</b><br/>
+    • Luôn nằm ở các trang đầu Datasheet. Cho biết ngưỡng tối đa trước khi linh kiện bốc khói.<br/>
+    • <i>Ví dụ ESP32-S3:</i> Điện áp cấp tối đa <code>3.6V</code> (chạy chuẩn <code>3.3V</code>), dòng tối đa 1 chân GPIO là <code>40 mA</code>.<br/>
+    • <i>Quy tắc:</i> Luôn thiết kế chạy ở mức <b>70–80%</b> giới hạn tối đa (không bao giờ chạy sát nút!).`,
+  pin: `<b>Pinout &amp; Pin Description (Sơ đồ chân &amp; Chân cấm đụng):</b><br/>
+    • Cho biết chân nào là <code>VCC</code>, <code>GND</code>, chân nào hỗ trợ <code>ADC</code> (đọc áp analog), chân nào là <b>Strapping Pin</b> (chân quyết định chế độ boot lúc bật nguồn).<br/>
+    • <i>Ví dụ ESP32-S3 N16R8:</i> Bảng này cảnh báo <code>GPIO 26–37</code> đang nối ngầm với bộ nhớ Flash/Octal PSRAM bên trong → nếu bạn vẽ nối nút bấm hay cảm biến vào đây là chip treo ngay!`,
+  app: `<b>Typical Application Circuit (Mạch mẫu của chính hãng):</b><br/>
+    • Đây là <b>phao cứu sinh</b> tuyệt vời nhất! Hãng vẽ sẵn cho bạn 1 sơ đồ chuẩn: chân này nối tụ <code>100nF</code>, chân kia nối trở <code>10kΩ</code>, cuộn cảm chọn trị số bao nhiêu <code>µH</code>.<br/>
+    • <i>Bí quyết:</i> 90% mạch điện tử ngoài đời đều <b>copy y nguyên phần nguồn &amp; tụ lọc từ mục Typical Application</b> trong Datasheet rồi mới gắn thêm linh kiện của mình!`,
+  elec: `<b>Electrical Characteristics (Thông số hoạt động chuẩn):</b><br/>
+    • Cho biết mức điện áp nào được hiểu là mức <code>1</code> (<code>V_IH</code>, thường &ge; <code>0.75 × VCC</code>), mức nào là <code>0</code> (<code>V_IL</code>).<br/>
+    • Cho biết tốc độ I2C tối đa (<code>400 kHz</code> hoặc <code>1 MHz</code>) và dòng tiêu thụ khi nghỉ/chạy hết tải.`
+};
+
+function showDS(k, btn) {
+  document.querySelectorAll('.btns button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('ds_box').innerHTML = DS[k];
+}
+
+function evalSch() {
+  const dec = document.getElementById('c_dec').checked;
+  const en  = document.getElementById('c_en').checked;
+  const ps  = document.getElementById('c_psram').checked;
+  const gnd = document.getElementById('c_gnd').checked;
+
+  const errs = [];
+  if (!dec) errs.push('• <b>Thiếu tụ 100nF:</b> Chip chạy hay bị treo vặt hoặc reset ngẫu nhiên khi Wi-Fi phát sóng mạnh.');
+  if (!en)  errs.push('• <b>Thiếu mạch RC Reset (10kΩ + 1µF):</b> Lúc cắm nguồn, chip không tự khởi động được (phải bấm nút Reset bằng tay mới chạy!).');
+  if (!ps)  errs.push('• <b>Đụng chân GPIO 26–37:</b> Xung đột bộ nhớ Flash/PSRAM → ESP32-S3 bị Crash / Boot Loop liên tục!');
+  if (!gnd) errs.push('• <b>Quên nối chung GND:</b> Tín hiệu I2C/UART không có mốc 0V chung → PCA9685 không nhận lệnh!');
+
+  const box = document.getElementById('sch_res');
+  if (errs.length === 0) {
+    box.className = 'box ok';
+    box.innerHTML = '<b>SCHEMATIC ĐẠT CHUẨN KỸ SƯ!</b> Đầy đủ tụ lọc, mạch khởi động ổn định, không xung đột chân nhớ và chung Mass GND.';
+  } else {
+    box.className = 'box warn';
+    box.innerHTML = '<b>CẢNH BÁO LỖI THIẾT KẾ:</b><br/>' + errs.join('<br/>');
+  }
+}
+
+showDS('max', document.querySelector('.btns button'));
+evalSch();
+</script>
+</body>
+</html>
