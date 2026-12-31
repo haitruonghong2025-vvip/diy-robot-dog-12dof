@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bài 5: Diode — Van 1 chiều & Bảo vệ mạch điện</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  h1 { text-align: center; font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 520px 1fr; gap: 18px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+  button { background: #334155; color: #fff; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  button:hover, button.active { background: #0284c7; border-color: #38bdf8; }
+  button.danger { background: #991b1b; border-color: #ef4444; }
+  .box { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; line-height: 1.55; }
+  .warn { border-left-color: #ef4444; background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .ok   { border-left-color: #22c55e; background: rgba(34,197,94,0.10); color: #86efac; }
+  svg { display: block; margin: 0 auto; background: #0f172a; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Bài 5: Diode — "Van nước 1 chiều" bảo vệ mạch điện</h1>
+<p class="sub">Thử cắm ngược cực Pin 5V để xem Diode cứu sống ESP32-S3 như thế nào</p>
+
+<div class="grid">
+  <div class="card">
+    <b>1. Thí nghiệm: Chống cắm ngược cực Pin</b>
+    <div class="btns">
+      <button onclick="setMode('ok', this)" class="active">Cắm ĐÚNG (+ trên, - dưới)</button>
+      <button onclick="setMode('rev_no_d', this)">Cắm NGƯỢC (Không có Diode)</button>
+      <button onclick="setMode('rev_with_d', this)">Cắm NGƯỢC (Có Diode bảo vệ)</button>
+    </div>
+
+    <svg width="480" height="250" viewBox="0 0 480 250">
+      <!-- Circuit loop -->
+      <path d="M 80 75 L 80 45 L 400 45 L 400 195 L 80 195 L 80 165" fill="none" stroke="#475569" stroke-width="3"/>
+      <path id="flow" d="M 80 75 L 80 45 L 400 45 L 400 195 L 80 195 Z" fill="none" stroke="#facc15" stroke-width="3" stroke-dasharray="6 12"/>
+
+      <!-- Battery -->
+      <rect x="45" y="75" width="70" height="90" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+      <text id="bat_top" x="80" y="100" fill="#ef4444" font-size="15" font-weight="700" text-anchor="middle">+ 5.0V</text>
+      <text id="bat_bot" x="80" y="150" fill="#94a3b8" font-size="15" font-weight="700" text-anchor="middle">- GND</text>
+
+      <!-- Diode on top wire -->
+      <g id="diode_grp">
+        <rect x="190" y="25" width="70" height="40" rx="4" fill="#0f172a"/>
+        <polygon points="205,30 205,60 235,45" fill="#f472b6"/>
+        <line x1="235" y1="30" x2="235" y2="60" stroke="#f472b6" stroke-width="4"/>
+        <text x="225" y="20" fill="#f472b6" font-size="11" font-weight="700" text-anchor="middle">Diode (Anode → Cathode)</text>
+      </g>
+      <text id="no_diode_lbl" x="225" y="38" fill="#ef4444" font-size="11" font-weight="700" text-anchor="middle" opacity="0">Nối thẳng (Không Diode)</text>
+
+      <!-- ESP32 Load -->
+      <rect id="esp_box" x="340" y="85" width="115" height="75" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2.5"/>
+      <text x="397" y="114" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">ESP32-S3</text>
+      <text id="esp_v" x="397" y="138" fill="#4ade80" font-size="12" font-weight="700" text-anchor="middle">Nhận: +4.3V</text>
+    </svg>
+
+    <div id="sim_msg" class="box ok" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <div class="box">
+      <b>1. Nguyên lý Diode (Anode `+` → Cathode `-`):</b><br/>
+      • Diode có 2 đầu: Đầu tam giác là <b>Anode (+)</b>, đầu có <b>vạch trắng/ngang</b> là <b>Cathode (-)</b>.<br/>
+      • Chỉ cho dòng điện chạy thuận theo chiều mũi tên tam giác. Đổi ngược chiều lại là nó <b>khóa cứng (0 mA)</b>.<br/>
+      • <b>Chi phí qua cổng:</b> Diode thường (như <code>1N4007</code>) ăn mất <code>~0.7V</code>; còn <b>Diode Schottky</b> (như <code>SS34 / 1N5819</code>) chỉ ăn <code>~0.3V</code> nên ít hao điện hơn nhiều!
+    </div>
+
+    <div class="box" style="border-left-color:#f472b6">
+      <b>2. Ứng dụng hay gặp nhất trong Robotics:</b><br/>
+      • <b>Chống cắm ngược pin:</b> Như thí nghiệm bên trái — lỡ cắm ngược dây nguồn thì mạch chỉ tắt im chứ không bốc khói chip.<br/>
+      • <b>Diode xả xung ngược (Flyback Diode):</b> Khi ngắt điện động cơ DC hoặc Relay, cuộn dây bên trong giật ngược ra xung hàng trăm Volt. Gắn 1 con Diode ngược song song với động cơ sẽ hút triệt tiêu xung đó.<br/>
+      • <b>Diode Zener (ví dụ <code>3.3V</code>):</b> Loại Diode đặc biệt — bình thường khóa, nhưng hễ áp vượt quá <code>3.3V</code> là mở xả xuống Mass để <b>bảo vệ chân GPIO</b>!
+    </div>
+
+    <div class="box" style="border-left-color:#a855f7">
+      <b>Kiểm tra nhanh:</b><br/>
+      Trên vỏ con Diode ngoài đời thật có **1 vạch màu trắng** ở một đầu. Vạch trắng đó tương ứng với chân nào?<br/>
+      <div class="btns" style="margin-bottom:4px">
+        <button onclick="ans(true)">Cathode (-) — Nối về phía tải / cực âm</button>
+        <button onclick="ans(false)">Anode (+) — Nối về cực dương pin</button>
+      </div>
+      <div id="qres" style="font-weight:700;font-size:12px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let off = 0, spd = 1.5;
+
+function setMode(m, btn) {
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const batT = document.getElementById('bat_top');
+  const batB = document.getElementById('bat_bot');
+  const dGrp = document.getElementById('diode_grp');
+  const noD  = document.getElementById('no_diode_lbl');
+  const espB = document.getElementById('esp_box');
+  const espV = document.getElementById('esp_v');
+  const flow = document.getElementById('flow');
+  const msg  = document.getElementById('sim_msg');
+
+  if (m === 'ok') {
+    batT.textContent = '+ 5.0V'; batT.setAttribute('fill', '#ef4444');
+    batB.textContent = '- GND';  batB.setAttribute('fill', '#94a3b8');
+    dGrp.style.opacity = 1; noD.style.opacity = 0;
+    espB.setAttribute('stroke', '#22c55e');
+    espV.textContent = 'Nhận: +4.3V'; espV.setAttribute('fill', '#4ade80');
+    flow.style.opacity = 1; flow.setAttribute('stroke', '#facc15');
+    spd = 1.5;
+    msg.className = 'box ok';
+    msg.innerHTML = '<b>Mở cổng thuận chiều!</b> Diode cho dòng đi qua (trừ mất 0.7V trên Diode thường, hoặc 0.3V nếu dùng Diode Schottky) → ESP32 chạy bình thường.';
+  } else if (m === 'rev_no_d') {
+    batT.textContent = '- GND';  batT.setAttribute('fill', '#94a3b8');
+    batB.textContent = '+ 5.0V'; batB.setAttribute('fill', '#ef4444');
+    dGrp.style.opacity = 0; noD.style.opacity = 1;
+    espB.setAttribute('stroke', '#ef4444');
+    espV.textContent = 'NGƯỢC CỰC! CHÁY!'; espV.setAttribute('fill', '#ef4444');
+    flow.style.opacity = 1; flow.setAttribute('stroke', '#ef4444');
+    spd = -3.5;
+    msg.className = 'box warn';
+    msg.innerHTML = '<b>CHÁY MẠCH!</b> Không có Diode, dòng ngược -5V xông thẳng vào chip ESP32-S3 làm hỏng ngay lập tức!';
+  } else {
+    batT.textContent = '- GND';  batT.setAttribute('fill', '#94a3b8');
+    batB.textContent = '+ 5.0V'; batB.setAttribute('fill', '#ef4444');
+    dGrp.style.opacity = 1; noD.style.opacity = 0;
+    espB.setAttribute('stroke', '#38bdf8');
+    espV.textContent = 'An toàn (0V)'; espV.setAttribute('fill', '#38bdf8');
+    flow.style.opacity = 0;
+    spd = 0;
+    msg.className = 'box ok';
+    msg.innerHTML = '<b>ĐÃ CỨU SỐNG ESP32!</b> Dù bạn cắm ngược cực Pin, Diode lập tức <b>khóa chặt van 1 chiều</b> (dòng = 0 mA), bảo vệ mạch an toàn 100%!';
+  }
+}
+
+function ans(ok) {
+  const el = document.getElementById('qres');
+  el.style.color = ok ? '#4ade80' : '#f87171';
+  el.textContent = ok ? '✓ Chính xác! Vạch trắng trên thân Diode chính là vạch ngang Cathode (-) trên ký hiệu.' : '✗ Ngược rồi! Vạch trắng trên thân là đầu Cathode (-), dòng đi từ đầu không vạch sang đầu có vạch trắng.';
+}
+
+setInterval(() => {
+  if (spd !== 0) {
+    off -= spd;
+    document.getElementById('flow').setAttribute('stroke-dashoffset', off);
+  }
+}, 30);
+
+setMode('ok', document.querySelector('.btns button'));
+</script>
+</body>
+</html>

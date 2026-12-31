@@ -40,6 +40,51 @@
     <div id="status" class="box" style="margin-top:12px">
       Điện áp hiện tại ổn định ở <b>6.00 V</b>. Hãy thử bấm nút cam ở trên!
     </div>
+
+    <hr style="border:0;border-top:1px solid #334155;margin:16px 0"/>
+    <b>2. Ví dụ cụ thể Cuộn cảm (Bên trong mạch hạ áp LM2596 / Buck 20A):</b>
+    <p style="font-size:12px;color:#94a3b8;margin:4px 0 8px">
+      Mạch hạ áp băm nguồn <b>12V</b> thành các xung BẬT/TẮT siêu nhanh. Hãy bấm để xem <b>Cuộn cảm (L)</b> làm phẳng xung đó thành <b>5.0V</b> như thế nào:
+    </p>
+    <svg id="buck_svg" width="480" height="175" viewBox="0 0 480 175">
+      <text x="16" y="45" fill="#ef4444" font-size="13" font-weight="700">12V</text>
+      <line x1="45" y1="40" x2="95" y2="40" stroke="#ef4444" stroke-width="3"/>
+      <!-- Fast switch -->
+      <circle cx="95" cy="40" r="4" fill="#38bdf8"/>
+      <circle cx="145" cy="40" r="4" fill="#38bdf8"/>
+      <line id="buck_sw" x1="95" y1="40" x2="145" y2="40" stroke="#38bdf8" stroke-width="4"/>
+      <text id="buck_sw_lbl" x="120" y="22" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">Công tắc: BẬT (ON)</text>
+
+      <!-- Freewheeling Diode from GND to node -->
+      <line x1="165" y1="40" x2="165" y2="135" stroke="#475569" stroke-width="2"/>
+      <polygon points="155,105 175,105 165,85" fill="#f472b6"/>
+      <line x1="155" y1="85" x2="175" y2="85" stroke="#f472b6" stroke-width="2.5"/>
+      <text x="180" y="100" fill="#f472b6" font-size="10">Diode xả</text>
+
+      <!-- Inductor Coil -->
+      <line x1="145" y1="40" x2="210" y2="40" stroke="#cbd5e1" stroke-width="2.5"/>
+      <path id="coil_glow" d="M 210 40 Q 222 15 234 40 Q 246 15 258 40 Q 270 15 282 40 Q 294 15 306 40"
+            fill="none" stroke="#f97316" stroke-width="4"/>
+      <text x="258" y="62" fill="#fdba74" font-size="11" font-weight="700" text-anchor="middle">Cuộn cảm (L)</text>
+
+      <!-- Output + Cap -->
+      <line x1="306" y1="40" x2="405" y2="40" stroke="#22c55e" stroke-width="3"/>
+      <rect x="395" y="22" width="75" height="38" rx="6" fill="#0f172a" stroke="#22c55e" stroke-width="2"/>
+      <text x="432" y="45" fill="#4ade80" font-size="13" font-weight="700" text-anchor="middle">5.0 V êm!</text>
+
+      <!-- GND rail -->
+      <line x1="140" y1="135" x2="380" y2="135" stroke="#64748b" stroke-width="2.5"/>
+      <text x="260" y="154" fill="#94a3b8" font-size="11" text-anchor="middle">GND (0V)</text>
+
+      <!-- Animated current path -->
+      <path id="buck_flow" d="M 45 40 L 400 40" fill="none" stroke="#facc15" stroke-width="3" stroke-dasharray="6 12"/>
+    </svg>
+    <div class="btns" style="margin-top:8px">
+      <button onclick="setBuckMode('on', this)">Bước 1: Công tắc BẬT (Tích năng lượng vào L)</button>
+      <button onclick="setBuckMode('off', this)">Bước 2: Công tắc TẮT (L tự nhả dòng giữ 5V!)</button>
+      <button onclick="setBuckMode('auto', this)" class="active">Chạy liên tục</button>
+    </div>
+    <div id="buck_explain" class="box" style="border-left-color:#f97316;margin-bottom:0"></div>
   </div>
 
   <div class="card">
@@ -159,6 +204,49 @@ function ans(ok) {
   el.textContent = ok ? '✓ Chuẩn xác! Điện áp ghi trên vỏ tụ là mức chịu đựng tối đa, luôn phải chọn dư ra (ví dụ mạch 6V dùng tụ 16V).' : '✗ Sai rồi! Tụ chỉ trữ áp bằng đúng nguồn cấp vào chứ không tự tăng áp lên 16V được.';
 }
 
+let buckMode = 'auto';
+let buckTick = 0;
+let buckOffset = 0;
+
+function setBuckMode(mode, btn) {
+  buckMode = mode;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateBuckUI(mode === 'off' ? false : true);
+}
+
+function updateBuckUI(isOn) {
+  const sw = document.getElementById('buck_sw');
+  const lbl = document.getElementById('buck_sw_lbl');
+  const coil = document.getElementById('coil_glow');
+  const flow = document.getElementById('buck_flow');
+  const exp = document.getElementById('buck_explain');
+
+  if (isOn) {
+    sw.setAttribute('y2', '40');
+    lbl.textContent = 'Công tắc: BẬT (ON)';
+    coil.setAttribute('stroke', '#f97316');
+    flow.setAttribute('d', 'M 45 40 L 395 40');
+    exp.innerHTML = '<b>Khi BẬT (ON):</b> Dòng 12V đi qua <b>Cuộn cảm L</b>. Nhờ quán tính của L, dòng điện tăng từ từ chứ không vọt lên 12V ngay, đồng thời L tích năng lượng vào từ trường.';
+  } else {
+    sw.setAttribute('y2', '22');
+    lbl.textContent = 'Công tắc: TẮT (OFF)';
+    coil.setAttribute('stroke', '#facc15');
+    flow.setAttribute('d', 'M 165 135 L 165 40 L 395 40');
+    exp.innerHTML = '<b>Khi TẮT (OFF):</b> Nguồn 12V bị ngắt! Nếu không có cuộn cảm, đầu ra tụt về 0V ngay. Nhưng nhờ quán tính, <b>Cuộn cảm L tự nhả năng lượng</b> hút qua Diode dưới để <b>đẩy tiếp dòng ra giữ êm 5.0V!</b>';
+  }
+}
+
+setInterval(() => {
+  buckOffset -= 2;
+  document.getElementById('buck_flow').setAttribute('stroke-dashoffset', buckOffset);
+  if (buckMode === 'auto') {
+    buckTick = (buckTick + 1) % 30;
+    updateBuckUI(buckTick < 13);
+  }
+}, 60);
+
+updateBuckUI(true);
 stepScope();
 </script>
 </body>
